@@ -112,7 +112,7 @@ export function GuestsTrackerTab({
         name: trimmed,
         group: group.trim() || "General",
         rsvpStatus,
-        plusOnes: Math.min(10, Math.max(0, plusOnes)),
+        plusOnes: Math.max(0, plusOnes),
         dietaryNote: dietaryNote.trim(),
         checkedIn: false,
       });
@@ -237,7 +237,6 @@ export function GuestsTrackerTab({
           <input
             type="text"
             required
-            maxLength={100}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., Priya Nair"
@@ -250,7 +249,6 @@ export function GuestsTrackerTab({
           </label>
           <input
             type="text"
-            maxLength={60}
             value={group}
             onChange={(e) => setGroup(e.target.value)}
             placeholder="VIP, Speakers..."
@@ -280,10 +278,9 @@ export function GuestsTrackerTab({
           <input
             type="number"
             min={0}
-            max={10}
             value={plusOnes}
             onChange={(e) =>
-              setPlusOnes(Math.min(10, Math.max(0, parseInt(e.target.value, 10) || 0)))
+              setPlusOnes(Math.max(0, parseInt(e.target.value, 10) || 0))
             }
             className="w-full h-10 px-2.5 text-sm font-mono tabular-nums glass-input rounded-xl"
           />
@@ -294,7 +291,6 @@ export function GuestsTrackerTab({
           </label>
           <input
             type="text"
-            maxLength={120}
             value={dietaryNote}
             onChange={(e) => setDietaryNote(e.target.value)}
             placeholder="Vegan, nut allergy..."

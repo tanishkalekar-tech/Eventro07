@@ -75,6 +75,7 @@ interface ResultsDashboardProps {
   onDeleteSlot: (slotId: string) => void;
   onUpdateItemCost: (categoryId: string, itemId: string, newCost: number) => void;
   onResetBudget: () => void;
+  onAutoFitBudget: () => void;
   hasManualBudgetEdits: boolean;
   onToggleChecklistItem: (id: string) => void;
   onAddChecklistItem: (item: Omit<ChecklistItem, "id" | "completed">) => void;
@@ -139,6 +140,7 @@ export function ResultsDashboard({
   onDeleteSlot,
   onUpdateItemCost,
   onResetBudget,
+  onAutoFitBudget,
   hasManualBudgetEdits,
   onToggleChecklistItem,
   onAddChecklistItem,
@@ -191,7 +193,7 @@ export function ResultsDashboard({
   const handleRefineSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = refinePrompt.trim();
-    if (text.length < 3 || isRefining) return;
+    if (text.length < 2 || isRefining) return;
     const ok = await onRefinePlan(text);
     if (ok) {
       setRefinePrompt("");
@@ -509,7 +511,6 @@ export function ResultsDashboard({
               <Sparkles className="w-4 h-4 text-[#F4D6B0] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                maxLength={400}
                 disabled={isRefining}
                 value={refinePrompt}
                 onChange={(e) => setRefinePrompt(e.target.value)}
@@ -519,7 +520,7 @@ export function ResultsDashboard({
             </div>
             <button
               type="submit"
-              disabled={isRefining || refinePrompt.trim().length < 3}
+              disabled={isRefining || refinePrompt.trim().length < 2}
               className="h-11 inline-flex items-center justify-center gap-2 px-5 rounded-xl text-xs sm:text-sm font-bold text-[#0B132B] bg-gradient-to-r from-[#F4D6B0] to-[#D97706] hover:brightness-110 disabled:opacity-50 transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isRefining ? (
@@ -883,13 +884,25 @@ export function ResultsDashboard({
                   <div className="flex flex-wrap items-center gap-3">
                     <span
                       className={`text-xs font-semibold ${
-                        isOverBudget ? "text-rose-400" : "text-[#5BC0DE]"
+                        isOverBudget ? "text-rose-300" : "text-[#5BC0DE]"
                       }`}
                     >
                       {isOverBudget
-                        ? `Exceeds cap by ${formatCurrency(Math.abs(remainingBudget), input.currency)}`
-                        : `Zero Overspend · ${formatCurrency(remainingBudget, input.currency)} cushion`}
+                        ? `⚠️ Exceeds cap by ${formatCurrency(Math.abs(remainingBudget), input.currency)}`
+                        : `✅ Zero Overspend · ${formatCurrency(remainingBudget, input.currency)} cushion`}
                     </span>
+                    {isOverBudget && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onAutoFitBudget();
+                          onNotify("⚖️ Proportionally rebalanced items to fit your budget cap");
+                        }}
+                        className="no-print inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-[#0B132B] bg-gradient-to-r from-[#F4D6B0] to-[#D97706] hover:brightness-110 rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        ⚖️ Auto-Fit to Cap
+                      </button>
+                    )}
                     {hasManualBudgetEdits && (
                       <button
                         type="button"

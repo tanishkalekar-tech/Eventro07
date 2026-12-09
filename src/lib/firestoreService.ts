@@ -3,7 +3,6 @@ import {
   deleteDoc,
   doc,
   getDocs,
-  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -81,17 +80,11 @@ function sanitizeEventInput(inp: EventInput): Record<string, unknown> {
   const safeDate = /^\d{4}-\d{2}-\d{2}$/.test(inp.eventDate)
     ? inp.eventDate
     : new Date().toISOString().slice(0, 10);
-  const safeBudget = Math.min(
-    100000000,
-    Math.max(50, Math.round(Number(inp.totalBudget) || 50))
-  );
-  const safeGuests = Math.min(
-    100000,
-    Math.max(2, Math.round(Number(inp.guestCount) || 2))
-  );
+  const safeBudget = Math.max(1, Math.round(Number(inp.totalBudget) || 1));
+  const safeGuests = Math.max(1, Math.round(Number(inp.guestCount) || 1));
 
   const result: Record<string, unknown> = {
-    eventType: (inp.eventType || "Custom Event").trim().slice(0, 120) || "Event",
+    eventType: (inp.eventType || "Custom Event").trim() || "Event",
     eventDate: safeDate,
     totalBudget: safeBudget,
     guestCount: safeGuests,
@@ -100,52 +93,52 @@ function sanitizeEventInput(inp: EventInput): Record<string, unknown> {
 
   if (Array.isArray(inp.priorities)) {
     result.priorities = inp.priorities
-      .filter((p): p is string => typeof p === "string" && p.length > 0)
-      .slice(0, 4);
+      .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+      .map((p) => p.trim());
   }
 
   if (typeof inp.notes === "string" && inp.notes.trim().length > 0) {
-    result.notes = inp.notes.trim().slice(0, 400);
+    result.notes = inp.notes.trim();
   }
 
   return result;
 }
 
 function sanitizeMilestones(items: MilestoneItem[]): MilestoneItem[] {
-  return (items ?? []).slice(0, 12).map((m, idx) => ({
+  return (items ?? []).map((m, idx) => ({
     id: String(m.id || `m-${idx + 1}`),
-    title: String(m.title || "Milestone").slice(0, 140),
-    objective: String(m.objective || "").slice(0, 300),
-    assignedTo: String(m.assignedTo || "Workhorse").slice(0, 80),
+    title: String(m.title || "Milestone"),
+    objective: String(m.objective || ""),
+    assignedTo: String(m.assignedTo || "Workhorse"),
   }));
 }
 
 function sanitizeSchedule(slots: ScheduleSlot[]): ScheduleSlot[] {
-  return (slots ?? []).slice(0, 40).map((s, idx) => ({
+  return (slots ?? []).map((s, idx) => ({
     id: String(s.id || `slot-${idx + 1}`),
-    startTime: String(s.startTime || "09:00").slice(0, 16),
-    endTime: String(s.endTime || "09:30").slice(0, 16),
-    durationMinutes: Math.max(5, Math.round(Number(s.durationMinutes) || 30)),
-    title: String(s.title || "Session").slice(0, 140),
-    description: String(s.description || "").slice(0, 400),
-    owner: String(s.owner || "Event Lead").slice(0, 80),
+    startTime: String(s.startTime || "09:00"),
+    endTime: String(s.endTime || "09:30"),
+    durationMinutes: Math.max(1, Math.round(Number(s.durationMinutes) || 30)),
+    title: String(s.title || "Session"),
+    description: String(s.description || ""),
+    owner: String(s.owner || "Event Lead"),
     category: s.category || "main",
     isBuffer: Boolean(s.isBuffer || s.category === "buffer"),
   }));
 }
 
 function sanitizeBudget(categories: BudgetCategory[]): BudgetCategory[] {
-  return (categories ?? []).slice(0, 15).map((c, idx) => {
-    const items = (c.items ?? []).slice(0, 25).map((it, iIdx) => ({
+  return (categories ?? []).map((c, idx) => {
+    const items = (c.items ?? []).map((it, iIdx) => ({
       id: String(it.id || `b-${idx + 1}-${iIdx + 1}`),
-      name: String(it.name || "Item").slice(0, 120),
+      name: String(it.name || "Item"),
       cost: Math.max(0, Math.round(Number(it.cost) || 0)),
-      notes: String(it.notes || "").slice(0, 240),
+      notes: String(it.notes || ""),
     }));
     return {
       id: String(c.id || `cat-${idx + 1}`),
-      category: String(c.category || `Category ${idx + 1}`).slice(0, 100),
-      color: String(c.color || "#0F766E").slice(0, 20),
+      category: String(c.category || `Category ${idx + 1}`),
+      color: String(c.color || "#5BC0DE"),
       allocated: items.reduce((sum, it) => sum + it.cost, 0),
       items,
     };
@@ -153,44 +146,43 @@ function sanitizeBudget(categories: BudgetCategory[]): BudgetCategory[] {
 }
 
 function sanitizeChecklist(items: ChecklistItem[]): ChecklistItem[] {
-  return (items ?? []).slice(0, 60).map((it, idx) => ({
+  return (items ?? []).map((it, idx) => ({
     id: String(it.id || `chk-${idx + 1}`),
-    task: String(it.task || "Task").slice(0, 220),
-    category: String(it.category || "Logistics").slice(0, 80),
-    dueBy: String(it.dueBy || "Before event").slice(0, 80),
+    task: String(it.task || "Task"),
+    category: String(it.category || "Logistics"),
+    dueBy: String(it.dueBy || "Before event"),
     priority: it.priority || "Medium",
-    owner: String(it.owner || "Organizer").slice(0, 80),
+    owner: String(it.owner || "Organizer"),
     completed: Boolean(it.completed),
   }));
 }
 
 function sanitizeFindings(items: AuditFinding[]): AuditFinding[] {
-  return (items ?? []).slice(0, 20).map((f, idx) => ({
+  return (items ?? []).map((f, idx) => ({
     id: String(f.id || `F-${idx + 1}`),
     severity: f.severity || "warning",
     area: f.area || "logistics",
-    title: String(f.title || "Audit check").slice(0, 160),
-    detail: String(f.detail || "").slice(0, 500),
-    fixInstruction: String(f.fixInstruction || "").slice(0, 400),
-    resolutionSummary: String(f.resolutionSummary || "").slice(0, 500),
+    title: String(f.title || "Audit check"),
+    detail: String(f.detail || ""),
+    fixInstruction: String(f.fixInstruction || ""),
+    resolutionSummary: String(f.resolutionSummary || ""),
   }));
 }
 
 function sanitizeHuddleLog(items: HuddleMessage[]): HuddleMessage[] {
-  return (items ?? []).slice(-40).map((h, idx) => {
+  return (items ?? []).map((h, idx) => {
     const clean: HuddleMessage = {
       id: String(h.id || `hud-${idx + 1}`),
       buddy: h.buddy || "workhorse",
       stage: h.stage || "verified",
-      headline: String(h.headline || "").slice(0, 180),
-      body: String(h.body || "").slice(0, 600),
-      timestamp: String(h.timestamp || "00:00:00").slice(0, 24),
+      headline: String(h.headline || ""),
+      body: String(h.body || ""),
+      timestamp: String(h.timestamp || "00:00:00"),
     };
     if (Array.isArray(h.highlights) && h.highlights.length > 0) {
-      clean.highlights = h.highlights
-        .filter((x): x is string => typeof x === "string")
-        .slice(0, 8)
-        .map((x) => x.slice(0, 140));
+      clean.highlights = h.highlights.filter(
+        (x): x is string => typeof x === "string"
+      );
     }
     return clean;
   });
@@ -201,11 +193,7 @@ function sanitizeHuddleLog(items: HuddleMessage[]): HuddleMessage[] {
 export async function fetchUserEvents(uid: string): Promise<FinalEventPlan[]> {
   const path = "events";
   try {
-    const q = query(
-      collection(db, path),
-      where("ownerId", "==", uid),
-      limit(25)
-    );
+    const q = query(collection(db, path), where("ownerId", "==", uid));
     const snap = await getDocs(q);
     const plans: FinalEventPlan[] = snap.docs.map((docSnap) => {
       const data = docSnap.data();
@@ -239,8 +227,7 @@ export async function fetchUserEvents(uid: string): Promise<FinalEventPlan[]> {
 export async function fetchAllEventsForAdmin(): Promise<FinalEventPlan[]> {
   const path = "events";
   try {
-    const q = query(collection(db, path), limit(50));
-    const snap = await getDocs(q);
+    const snap = await getDocs(collection(db, path));
     const plans: FinalEventPlan[] = snap.docs.map((docSnap) => {
       const data = docSnap.data();
       return {
@@ -279,8 +266,8 @@ export async function createEventInCloud(
   try {
     const payload = {
       ownerId: uid,
-      eventTitle: (plan.eventTitle || "Event Plan").trim().slice(0, 160),
-      strategySummary: (plan.strategySummary || "").trim().slice(0, 1200),
+      eventTitle: (plan.eventTitle || "Event Plan").trim() || "Event Plan",
+      strategySummary: (plan.strategySummary || "").trim(),
       input: sanitizeEventInput(plan.input),
       milestones: sanitizeMilestones(plan.milestones),
       schedule: sanitizeSchedule(plan.schedule),
@@ -368,8 +355,8 @@ export async function updateEventRefinementInCloud(
   const path = `events/${safeId}`;
   try {
     await updateDoc(doc(db, "events", safeId), {
-      eventTitle: (refined.eventTitle || "Event Plan").trim().slice(0, 160),
-      strategySummary: (refined.strategySummary || "").trim().slice(0, 1200),
+      eventTitle: (refined.eventTitle || "Event Plan").trim() || "Event Plan",
+      strategySummary: (refined.strategySummary || "").trim(),
       schedule: sanitizeSchedule(refined.schedule),
       budget: sanitizeBudget(refined.budget),
       checklist: sanitizeChecklist(refined.checklist),
@@ -403,8 +390,7 @@ export async function fetchEventGuests(
   try {
     const q = query(
       collection(db, "events", safeEventId, "guests"),
-      where("ownerId", "==", uid),
-      limit(100)
+      where("ownerId", "==", uid)
     );
     const snap = await getDocs(q);
     const rows: GuestRecord[] = snap.docs.map((docSnap) => {
@@ -418,7 +404,7 @@ export async function fetchEventGuests(
         rsvpStatus: VALID_RSVP_STATUS.has(d.rsvpStatus)
           ? (d.rsvpStatus as GuestRsvpStatus)
           : "Invited",
-        plusOnes: Math.min(10, Math.max(0, Math.round(Number(d.plusOnes) || 0))),
+        plusOnes: Math.max(0, Math.round(Number(d.plusOnes) || 0)),
         dietaryNote: String(d.dietaryNote || ""),
         checkedIn: Boolean(d.checkedIn),
         createdAt: timestampToIso(d.createdAt),
@@ -443,13 +429,10 @@ export async function addGuestToCloud(
   const cleanStatus: GuestRsvpStatus = VALID_RSVP_STATUS.has(guest.rsvpStatus)
     ? guest.rsvpStatus
     : "Invited";
-  const cleanPlusOnes = Math.min(
-    10,
-    Math.max(0, Math.round(Number(guest.plusOnes) || 0))
-  );
-  const cleanName = guest.name.trim().slice(0, 100) || "Guest";
-  const cleanGroup = guest.group.trim().slice(0, 60);
-  const cleanDietary = guest.dietaryNote.trim().slice(0, 120);
+  const cleanPlusOnes = Math.max(0, Math.round(Number(guest.plusOnes) || 0));
+  const cleanName = guest.name.trim() || "Guest";
+  const cleanGroup = guest.group.trim();
+  const cleanDietary = guest.dietaryNote.trim();
 
   try {
     await setDoc(doc(db, "events", safeEventId, "guests", guestId), {
@@ -544,8 +527,7 @@ export async function fetchEventVendors(
   try {
     const q = query(
       collection(db, "events", safeEventId, "vendors"),
-      where("ownerId", "==", uid),
-      limit(100)
+      where("ownerId", "==", uid)
     );
     const snap = await getDocs(q);
     const rows: VendorRecord[] = snap.docs.map((docSnap) => {
@@ -584,17 +566,11 @@ export async function addVendorToCloud(
   const cleanStatus: VendorStatus = VALID_VENDOR_STATUS.has(vendor.status)
     ? vendor.status
     : "Researching";
-  const cleanName = vendor.name.trim().slice(0, 120) || "Vendor";
-  const cleanCategory = vendor.category.trim().slice(0, 80) || "General";
-  const cleanQuoted = Math.min(
-    100000000,
-    Math.max(0, Math.round(Number(vendor.quotedCost) || 0))
-  );
-  const cleanDeposit = Math.min(
-    100000000,
-    Math.max(0, Math.round(Number(vendor.depositPaid) || 0))
-  );
-  const cleanNote = vendor.contactNote.trim().slice(0, 160);
+  const cleanName = vendor.name.trim() || "Vendor";
+  const cleanCategory = vendor.category.trim() || "General";
+  const cleanQuoted = Math.max(0, Math.round(Number(vendor.quotedCost) || 0));
+  const cleanDeposit = Math.max(0, Math.round(Number(vendor.depositPaid) || 0));
+  const cleanNote = vendor.contactNote.trim();
 
   try {
     await setDoc(doc(db, "events", safeEventId, "vendors", vendorId), {
@@ -663,20 +639,14 @@ export async function updateVendorDetailsInCloud(
   const path = `events/${safeEventId}/vendors/${safeVendorId}`;
   try {
     await updateDoc(doc(db, "events", safeEventId, "vendors", safeVendorId), {
-      name: vendor.name.trim().slice(0, 120) || "Vendor",
-      category: vendor.category.trim().slice(0, 80) || "General",
-      quotedCost: Math.min(
-        100000000,
-        Math.max(0, Math.round(Number(vendor.quotedCost) || 0))
-      ),
-      depositPaid: Math.min(
-        100000000,
-        Math.max(0, Math.round(Number(vendor.depositPaid) || 0))
-      ),
+      name: vendor.name.trim() || "Vendor",
+      category: vendor.category.trim() || "General",
+      quotedCost: Math.max(0, Math.round(Number(vendor.quotedCost) || 0)),
+      depositPaid: Math.max(0, Math.round(Number(vendor.depositPaid) || 0)),
       status: VALID_VENDOR_STATUS.has(vendor.status)
         ? vendor.status
         : "Researching",
-      contactNote: vendor.contactNote.trim().slice(0, 160),
+      contactNote: vendor.contactNote.trim(),
       updatedAt: serverTimestamp(),
     });
   } catch (error) {

@@ -277,7 +277,6 @@ export function VendorsTrackerTab({
           <input
             type="text"
             required
-            maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g., SoundCraft AV"
@@ -307,7 +306,7 @@ export function VendorsTrackerTab({
           <input
             type="number"
             min={0}
-            step={50}
+            step={1}
             value={quotedCost || ""}
             onChange={(e) =>
               setQuotedCost(Math.max(0, parseInt(e.target.value, 10) || 0))
@@ -323,7 +322,7 @@ export function VendorsTrackerTab({
           <input
             type="number"
             min={0}
-            step={50}
+            step={1}
             value={depositPaid || ""}
             onChange={(e) =>
               setDepositPaid(Math.max(0, parseInt(e.target.value, 10) || 0))
@@ -361,7 +360,6 @@ export function VendorsTrackerTab({
         <div className="sm:col-span-12">
           <input
             type="text"
-            maxLength={160}
             value={contactNote}
             onChange={(e) => setContactNote(e.target.value)}
             placeholder="Optional contact person, delivery time, or invoice terms..."
@@ -517,7 +515,7 @@ export function VendorsTrackerTab({
                       <input
                         type="number"
                         min={0}
-                        step={50}
+                        step={1}
                         value={editQuoted}
                         onChange={(e) =>
                           setEditQuoted(Math.max(0, parseInt(e.target.value, 10) || 0))
@@ -532,7 +530,7 @@ export function VendorsTrackerTab({
                       <input
                         type="number"
                         min={0}
-                        step={50}
+                        step={1}
                         value={editDeposit}
                         onChange={(e) =>
                           setEditDeposit(Math.max(0, parseInt(e.target.value, 10) || 0))
@@ -546,7 +544,6 @@ export function VendorsTrackerTab({
                       </label>
                       <input
                         type="text"
-                        maxLength={160}
                         value={editNote}
                         onChange={(e) => setEditNote(e.target.value)}
                         className="w-full h-9 px-2.5 text-xs glass-input rounded-lg"

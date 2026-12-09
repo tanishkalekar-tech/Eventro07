@@ -203,6 +203,56 @@ export function planToCsv(plan: FinalEventPlan): string {
   return rows.join("\n");
 }
 
+export function planToIcs(plan: FinalEventPlan): string {
+  const datePart = /^\d{4}-\d{2}-\d{2}$/.test(plan.input.eventDate)
+    ? plan.input.eventDate.replace(/-/g, "")
+    : new Date().toISOString().slice(0, 10).replace(/-/g, "");
+
+  const toIcsTime = (hhmm: string): string => {
+    const match = hhmm.trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!match) return `${datePart}T090000`;
+    const hh = String(Math.min(23, Math.max(0, Number(match[1])))).padStart(2, "0");
+    const mm = String(Math.min(59, Math.max(0, Number(match[2])))).padStart(2, "0");
+    return `${datePart}T${hh}${mm}00`;
+  };
+
+  const escapeIcs = (str: string): string =>
+    str
+      .replace(/\\/g, "\\\\")
+      .replace(/;/g, "\\;")
+      .replace(/,/g, "\\,")
+      .replace(/\r?\n/g, "\\n");
+
+  const stamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
+
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Eventro//Three-Agent AI Event Planner//EN",
+    "CALSCALE:GREGORIAN",
+    `X-WR-CALNAME:${escapeIcs(plan.eventTitle)}`,
+  ];
+
+  for (const slot of plan.schedule) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${slot.id}-${plan.id}@eventro.app`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${toIcsTime(slot.startTime)}`,
+      `DTEND:${toIcsTime(slot.endTime)}`,
+      `SUMMARY:${escapeIcs(`${slot.isBuffer ? "[Buffer] " : ""}${slot.title}`)}`,
+      `DESCRIPTION:${escapeIcs(`Owner: ${slot.owner} — ${slot.description}`)}`,
+      "END:VEVENT"
+    );
+  }
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
 export function downloadTextFile(
   content: string,
   filename: string,
@@ -234,8 +284,7 @@ export function loadSavedPlans(): FinalEventPlan[] {
 
 export function savePlansToStorage(plans: FinalEventPlan[]): void {
   try {
-    // Keep up to 8 most recent plans
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(plans.slice(0, 8)));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
   } catch {
     // Ignore storage quota issues gracefully
   }

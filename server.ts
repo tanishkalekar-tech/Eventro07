@@ -32,13 +32,6 @@ const ALLOWED_CURRENCIES: ReadonlySet<string> = new Set([
   "AUD",
 ]);
 
-const ALLOWED_PRIORITIES: ReadonlySet<string> = new Set([
-  "Zero Overspend",
-  "High Engagement",
-  "Eco-Friendly",
-  "Premium Food",
-]);
-
 const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
   USD: "$",
   INR: "₹",
@@ -58,13 +51,9 @@ const CATEGORY_COLORS = [
   "#93D5EA", // Soft Sky
 ];
 
-// Simple in-memory sliding-window rate limiter per IP
-const rateLimitMap = new Map<string, number[]>();
-const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 25;
-
-// Dedicated stricter rate limiter for admin login attempts
+// Dedicated security rate limiter for admin login/setup brute-force protection
 const adminLoginAttempts = new Map<string, number[]>();
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const ADMIN_LOGIN_MAX_ATTEMPTS = 10;
 
 // Admin authentication state (never hardcode plaintext passwords in source)
@@ -101,8 +90,8 @@ function recordServerActivity(item: Omit<ServerActivityItem, "id" | "timestamp">
     id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     timestamp: new Date().toISOString(),
   });
-  if (recentActivity.length > 25) {
-    recentActivity.length = 25;
+  if (recentActivity.length > 200) {
+    recentActivity.length = 200;
   }
 }
 
@@ -175,7 +164,7 @@ function checkWindowLimit(
 ): boolean {
   const now = Date.now();
   const timestamps = (store.get(ip) ?? []).filter(
-    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
+    (ts) => now - ts < ADMIN_LOGIN_WINDOW_MS
   );
   if (timestamps.length >= maxRequests) {
     store.set(ip, timestamps);
@@ -184,10 +173,6 @@ function checkWindowLimit(
   timestamps.push(now);
   store.set(ip, timestamps);
   return true;
-}
-
-function checkRateLimit(ip: string): boolean {
-  return checkWindowLimit(rateLimitMap, ip, RATE_LIMIT_MAX_REQUESTS);
 }
 
 function requireAdminBearer(
@@ -336,32 +321,32 @@ function validateEventInput(body: unknown): {
     ? (rawCurrency as CurrencyCode)
     : "USD";
   const notes =
-    typeof record.notes === "string" ? record.notes.trim().slice(0, 400) : "";
+    typeof record.notes === "string" ? record.notes.trim() : "";
   const priorities = Array.isArray(record.priorities)
     ? record.priorities
-        .filter((p): p is string => typeof p === "string" && ALLOWED_PRIORITIES.has(p))
-        .slice(0, 4)
+        .filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+        .map((p) => p.trim())
     : [];
 
-  if (eventType.length < 2 || eventType.length > 120) {
+  if (eventType.length < 1) {
     return {
       valid: false,
-      error: "Event type must be between 2 and 120 characters.",
+      error: "Please enter an event type.",
     };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate) || Number.isNaN(Date.parse(eventDate))) {
     return { valid: false, error: "Please provide a valid event date." };
   }
-  if (!Number.isFinite(totalBudget) || totalBudget < 50 || totalBudget > 100000000) {
+  if (!Number.isFinite(totalBudget) || totalBudget < 1) {
     return {
       valid: false,
-      error: "Total budget must be a valid amount between 50 and 100,000,000.",
+      error: "Total budget must be a positive number (at least 1).",
     };
   }
-  if (!Number.isFinite(guestCount) || guestCount < 2 || guestCount > 100000) {
+  if (!Number.isFinite(guestCount) || guestCount < 1) {
     return {
       valid: false,
-      error: "Number of guests must be between 2 and 100,000.",
+      error: "Number of guests must be at least 1.",
     };
   }
 
@@ -1035,8 +1020,18 @@ const refinementSchema = {
 
 async function startServer() {
   const app = express();
+  app.disable("x-powered-by");
   app.set("trust proxy", true);
-  app.use(express.json({ limit: "96kb" }));
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=()"
+    );
+    next();
+  });
+  app.use(express.json({ limit: "2mb" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true });
@@ -1162,26 +1157,17 @@ async function startServer() {
       configuredViaEnv: getEnvAdminPassword().length > 0,
       totalPlansGenerated,
       totalRefinementsRun,
-      activeRateLimitedIps: rateLimitMap.size,
+      activeRateLimitedIps: adminLoginAttempts.size,
       recentActivity,
     });
   });
 
-  app.post("/api/admin/reset-rate-limits", requireAdminBearer, (_req, res) => {
-    const clearedIps = rateLimitMap.size;
-    rateLimitMap.clear();
-    res.json({ ok: true, clearedIps });
+  app.post("/api/admin/clear-activity", requireAdminBearer, (_req, res) => {
+    recentActivity.length = 0;
+    res.json({ ok: true });
   });
 
   app.post("/api/plan/stream", async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      res.status(429).json({
-        error: "You have reached the temporary planning limit. Please wait a few minutes and try again.",
-      });
-      return;
-    }
-
     const validation = validateEventInput(req.body);
     if (!validation.valid) {
       res.status(400).json({ error: validation.error });
@@ -1491,14 +1477,6 @@ Return the audit findings and surgical patches in JSON.`,
   });
 
   app.post("/api/plan/refine", async (req, res) => {
-    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-    if (!checkRateLimit(clientIp)) {
-      res.status(429).json({
-        error: "Rate limit reached. Please wait a few minutes and try again.",
-      });
-      return;
-    }
-
     const body = req.body as Record<string, unknown> | null;
     if (!body || typeof body !== "object") {
       res.status(400).json({ error: "Invalid request payload." });
@@ -1507,9 +1485,9 @@ Return the audit findings and surgical patches in JSON.`,
 
     const instruction =
       typeof body.instruction === "string" ? body.instruction.trim() : "";
-    if (instruction.length < 3 || instruction.length > 400) {
+    if (instruction.length < 2) {
       res.status(400).json({
-        error: "Please enter a refinement instruction between 3 and 400 characters.",
+        error: "Please enter a refinement instruction.",
       });
       return;
     }
@@ -1530,20 +1508,20 @@ Return the audit findings and surgical patches in JSON.`,
     const formattedBudget = formatMoney(input.totalBudget, input.currency);
     const existingTitle =
       typeof planObj.eventTitle === "string"
-        ? planObj.eventTitle.slice(0, 160)
+        ? planObj.eventTitle.trim()
         : input.eventType;
     const existingStrategy =
       typeof planObj.strategySummary === "string"
-        ? planObj.strategySummary.slice(0, 800)
+        ? planObj.strategySummary.trim()
         : "";
     const existingSchedule = Array.isArray(planObj.schedule)
-      ? planObj.schedule.slice(0, 40)
+      ? planObj.schedule
       : [];
     const existingBudget = Array.isArray(planObj.budget)
-      ? planObj.budget.slice(0, 15)
+      ? planObj.budget
       : [];
     const existingChecklist = Array.isArray(planObj.checklist)
-      ? (planObj.checklist as ChecklistItem[]).slice(0, 60)
+      ? (planObj.checklist as ChecklistItem[])
       : [];
 
     // Preserve completed status of unchanged checklist tasks
@@ -1672,10 +1650,8 @@ Return the refined plan in JSON.`,
       });
 
       res.json({
-        eventTitle: (refinedRaw.eventTitle || existingTitle).trim().slice(0, 160),
-        strategySummary: (refinedRaw.strategySummary || existingStrategy)
-          .trim()
-          .slice(0, 1200),
+        eventTitle: (refinedRaw.eventTitle || existingTitle).trim(),
+        strategySummary: (refinedRaw.strategySummary || existingStrategy).trim(),
         schedule: normalized.schedule,
         budget: normalized.budget,
         checklist: mergedChecklist,
@@ -1715,7 +1691,14 @@ Return the refined plan in JSON.`,
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, "dist");
-    app.use(express.static(distDir));
+    app.use(
+      "/assets",
+      express.static(path.join(distDir, "assets"), {
+        maxAge: "1y",
+        immutable: true,
+      })
+    );
+    app.use(express.static(distDir, { maxAge: "1h" }));
     app.get("*", (_req, res) => {
       const indexHtml = path.join(distDir, "index.html");
       if (fs.existsSync(indexHtml)) {

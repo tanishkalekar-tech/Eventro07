@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2 } from "lucide-react";
 import {
@@ -7,15 +14,15 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { AdminConsoleModal } from "./components/AdminConsoleModal";
 import { BuddyHuddleFeed } from "./components/BuddyHuddleFeed";
-import { ExportSharePanel } from "./components/ExportSharePanel";
-import { Header } from "./components/Header";
+import { Header, type PortalSection } from "./components/Header";
 import { HeroInputStudio } from "./components/HeroInputStudio";
 import {
   ResultsDashboard,
   type ResultTabId,
 } from "./components/ResultsDashboard";
+import type { AdminSubTab } from "./components/AdminPortalSection";
+import { createInstantDemoBundle } from "./utils/demoBlueprint";
 import { auth, googleProvider } from "./lib/firebase";
 import {
   addGuestToCloud,
@@ -59,6 +66,17 @@ import {
   savePlansToStorage,
 } from "./utils/formatters";
 
+const AdminPortalSection = lazy(() =>
+  import("./components/AdminPortalSection").then((m) => ({
+    default: m.AdminPortalSection,
+  }))
+);
+const ExportSharePanel = lazy(() =>
+  import("./components/ExportSharePanel").then((m) => ({
+    default: m.ExportSharePanel,
+  }))
+);
+
 function loadLocalSubcollection<T>(prefix: string, eventId: string): T[] {
   try {
     const raw = window.localStorage.getItem(`${prefix}_${eventId}`);
@@ -88,8 +106,11 @@ export default function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [syncingPlan, setSyncingPlan] = useState(false);
 
+  // Dedicated portal switcher ("user" planner vs "admin" operations section)
+  const [activePortal, setActivePortal] = useState<PortalSection>("user");
+  const [adminSubTab, setAdminSubTab] = useState<AdminSubTab>("cloud");
+
   // Admin session held strictly in React memory (never persisted to localStorage)
-  const [adminModalOpen, setAdminModalOpen] = useState(false);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
@@ -441,12 +462,12 @@ export default function App() {
       setErrorMessage("Please select an event date.");
       return;
     }
-    if (input.totalBudget < 50) {
-      setErrorMessage("Total budget must be at least 50.");
+    if (input.totalBudget < 1) {
+      setErrorMessage("Total budget must be at least 1.");
       return;
     }
-    if (input.guestCount < 2) {
-      setErrorMessage("Please enter at least 2 guests.");
+    if (input.guestCount < 1) {
+      setErrorMessage("Please enter at least 1 guest.");
       return;
     }
 
@@ -610,14 +631,11 @@ export default function App() {
         return false;
       }
 
-      const nextFindings = [data.newFinding, ...activePlan.findings].slice(
-        0,
-        20
-      );
+      const nextFindings = [data.newFinding, ...activePlan.findings];
       const nextHuddleLog = [
         ...activePlan.huddleLog,
         ...data.huddleMessages,
-      ].slice(-40);
+      ];
 
       const updatedPlan: FinalEventPlan = {
         ...activePlan,
@@ -796,6 +814,63 @@ export default function App() {
         console.error("Budget reset cloud sync error:", err)
       );
     }
+  };
+
+  const handleAutoFitBudget = () => {
+    if (!activePlan) return;
+    const cap = activePlan.input.totalBudget;
+    const currentTotal = activePlan.budget.reduce(
+      (sum, cat) => sum + cat.allocated,
+      0
+    );
+    if (currentTotal <= cap || currentTotal <= 0) return;
+
+    if (!originalBudgetMap[activePlan.id]) {
+      setOriginalBudgetMap((prev) => ({
+        ...prev,
+        [activePlan.id]: structuredClone(activePlan.budget),
+      }));
+    }
+
+    const scale = cap / currentTotal;
+    const nextBudget = activePlan.budget.map((cat) => {
+      const scaledItems = cat.items.map((item) => ({
+        ...item,
+        cost: Math.floor(item.cost * scale),
+      }));
+      return {
+        ...cat,
+        items: scaledItems,
+        allocated: scaledItems.reduce((sum, it) => sum + it.cost, 0),
+      };
+    });
+
+    persistPlanLocally({ ...activePlan, budget: nextBudget });
+    scheduleBudgetCloudSync(activePlan.id, activePlan.syncedToCloud, nextBudget);
+  };
+
+  const handleLoadDemo = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    runStartRef.current = null;
+    const { plan, guests: demoGuests, vendors: demoVendors } =
+      createInstantDemoBundle();
+    saveLocalSubcollection("triobuddy_guests", plan.id, demoGuests);
+    saveLocalSubcollection("triobuddy_vendors", plan.id, demoVendors);
+    setOriginalBudgetMap((prev) => ({
+      ...prev,
+      [plan.id]: structuredClone(plan.budget),
+    }));
+    persistPlanLocally(plan);
+    selectPlanIntoWorkspace(plan);
+    setGuests(demoGuests);
+    setVendors(demoVendors);
+    setActiveTab("schedule");
+    setElapsedSeconds(6.8);
+    notify("🎬 Loaded instant verified demo plan (with sample guests & vendors)");
+    window.setTimeout(() => {
+      document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
   const handleToggleChecklistItem = (id: string) => {
@@ -1036,12 +1111,27 @@ export default function App() {
 
   // ── HEADER & NAVIGATION HELPERS ────────────────────────────────────────────
   const handleHeaderPrimaryAction = () => {
+    if (activePortal === "admin") {
+      setActivePortal("user");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (activePlan) {
       document.getElementById("export")?.scrollIntoView({ behavior: "smooth" });
     } else {
       document.getElementById("brief")?.scrollIntoView({ behavior: "smooth" });
       eventTypeSelectRef.current?.focus();
     }
+  };
+
+  const handleOpenPlanFromAdmin = (plan: FinalEventPlan) => {
+    abortRef.current?.abort();
+    selectPlanIntoWorkspace(plan);
+    setActivePortal("user");
+    notify(`Opened "${plan.eventTitle}" in User Planner`);
+    window.setTimeout(() => {
+      document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   };
 
   const handleInspectAudit = () => {
@@ -1070,25 +1160,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col text-slate-100">
-      <AdminConsoleModal
-        open={adminModalOpen}
-        onClose={() => setAdminModalOpen(false)}
-        adminToken={adminToken}
-        adminEmail={adminEmail || (isGoogleCloudAdmin ? user?.email || null : null)}
-        onAdminAuthenticated={(token, email) => {
-          setAdminToken(token);
-          setAdminEmail(email);
-        }}
-        onAdminLogout={() => {
-          setAdminToken(null);
-          setAdminEmail(null);
-        }}
-        isGoogleCloudAdmin={isGoogleCloudAdmin}
-        onConnectGoogleAdmin={handleSignIn}
-        onOpenPlan={handleSelectSavedPlan}
-        onPlanDeleted={removePlanFromWorkspace}
-        onNotify={notify}
-      />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#F4D6B0] focus:text-[#0B132B] focus:font-bold focus:text-sm"
+      >
+        Skip to main content
+      </a>
 
       {/* Floating Glass Toast Notification */}
       <AnimatePresence>
@@ -1111,135 +1188,252 @@ export default function App() {
       </AnimatePresence>
 
       <Header
+        activePortal={activePortal}
         hasPlan={Boolean(activePlan)}
+        onSelectPortal={(portal) => {
+          setActivePortal(portal);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
         onSelectResultTab={setActiveTab}
+        onSelectAdminSubTab={setAdminSubTab}
         onPrimaryAction={handleHeaderPrimaryAction}
       />
 
-      <main className="flex-1 pb-10">
-        {/* Step 1: Centered Hero & Dark Glass Event Configurator */}
-        <HeroInputStudio
-          input={input}
-          onChange={setInput}
-          onSubmit={handleSubmit}
-          onAbort={handleAbort}
-          stage={stage}
-          errorMessage={errorMessage}
-          savedPlans={savedPlans}
-          activePlanId={activePlan?.id ?? null}
-          onSelectSavedPlan={handleSelectSavedPlan}
-          onDeleteSavedPlan={handleDeleteSavedPlan}
-          onNotify={notify}
-          inputRef={eventTypeSelectRef}
-          user={
-            user
-              ? {
-                  uid: user.uid,
-                  displayName: user.displayName,
-                  email: user.email,
-                }
-              : null
-          }
-          authReady={authReady}
-          authBusy={authBusy}
-          onSignIn={handleSignIn}
-          onSignOut={handleSignOut}
-          canSyncActivePlan={Boolean(user && activePlan && !activePlan.syncedToCloud)}
-          syncingPlan={syncingPlan}
-          onSyncActivePlan={handleSyncActivePlan}
-          isAdminActive={isAdminActive}
-          onOpenAdmin={() => setAdminModalOpen(true)}
-        />
+      {/* Dedicated User / Admin Section Switcher Ribbon */}
+      <div className="no-print border-b border-[#3A506B]/45 bg-[#0B132B]/65">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Workspace mode"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#1C2541]/90 border border-[#3A506B]/70"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePortal === "user"}
+              onClick={() => setActivePortal("user")}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                activePortal === "user"
+                  ? "bg-[#5BC0DE] text-[#0B132B] font-bold shadow-sm shadow-[#5BC0DE]/30"
+                  : "text-[#CBD5E1] hover:text-white"
+              }`}
+            >
+              👤 User Workspace
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activePortal === "admin"}
+              onClick={() => setActivePortal("admin")}
+              className={`px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
+                activePortal === "admin"
+                  ? "bg-gradient-to-r from-[#F4D6B0] to-[#D97706] text-[#0B132B] font-bold shadow-sm shadow-[#D97706]/30"
+                  : "text-[#F4D6B0] hover:text-white"
+              }`}
+            >
+              🛡️ Admin Portal{isAdminActive ? " · Unlocked" : ""}
+            </button>
+          </div>
 
-        {/* Step 2: Live Agent Trio Arena & Debate Log */}
-        <BuddyHuddleFeed
-          stage={stage}
-          huddleLog={huddleLog}
-          brief={brief}
-          findings={findings}
-          isFinalized={stage === "complete"}
-          elapsedSeconds={elapsedSeconds}
-          onInspectAudit={activePlan ? handleInspectAudit : undefined}
-        />
+          <p className="text-xs text-[#B4C5D8] hidden sm:block">
+            {activePortal === "user"
+              ? "User Planner · Unlimited AI events, budgets, guests & vendors"
+              : "Admin Operations · Protected RBAC oversight & cloud database"}
+          </p>
+        </div>
+      </div>
 
-        {/* Dark Glass Skeleton while first plan generates */}
-        {isRunning && !activePlan && (
-          <section className="py-8">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="glass-card rounded-3xl p-6 space-y-4">
-                <div className="h-5 w-48 bg-[#3A506B]/60 rounded animate-pulse" />
-                <div className="h-3.5 w-80 bg-[#3A506B]/40 rounded animate-pulse" />
-                <div className="space-y-3 pt-2">
-                  {[1, 2, 3, 4].map((row) => (
-                    <div
-                      key={row}
-                      className="h-12 w-full bg-[#0B132B]/70 border border-[#3A506B]/30 rounded-xl animate-pulse"
-                    />
-                  ))}
+      <main id="main-content" className="flex-1 pb-10">
+        {activePortal === "admin" ? (
+          <Suspense
+            fallback={
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                <div className="glass-card rounded-3xl p-8 space-y-4">
+                  <div className="h-6 w-56 bg-[#3A506B]/60 rounded animate-pulse" />
+                  <div className="h-4 w-96 bg-[#3A506B]/40 rounded animate-pulse" />
+                  <div className="h-36 w-full bg-[#0B132B]/70 rounded-2xl animate-pulse" />
                 </div>
               </div>
-            </div>
-          </section>
-        )}
-
-        {/* Step 3: 4-KPI Strip, AI Refiner & Tabbed Results Dashboard + Export Panel */}
-        {activePlan && (
-          <>
-            <ResultsDashboard
-              plan={activePlan}
-              activeTab={activeTab}
-              onTabChange={setActiveTab}
-              onAddSlot={handleAddSlot}
-              onDeleteSlot={handleDeleteSlot}
-              onUpdateItemCost={handleUpdateItemCost}
-              onResetBudget={handleResetBudget}
-              hasManualBudgetEdits={hasManualBudgetEdits}
-              onToggleChecklistItem={handleToggleChecklistItem}
-              onAddChecklistItem={handleAddChecklistItem}
-              onDeleteChecklistItem={handleDeleteChecklistItem}
-              guests={guests}
-              guestsLoading={guestsLoading}
-              onAddGuest={handleAddGuest}
-              onUpdateGuestRsvp={handleUpdateGuestRsvp}
-              onToggleGuestCheckIn={handleToggleGuestCheckIn}
-              onDeleteGuest={handleDeleteGuest}
-              vendors={vendors}
-              vendorsLoading={vendorsLoading}
-              onAddVendor={handleAddVendor}
-              onUpdateVendorStatus={handleUpdateVendorStatus}
-              onUpdateVendorDetails={handleUpdateVendorDetails}
-              onDeleteVendor={handleDeleteVendor}
-              isCloudSynced={isActivePlanCloudSynced}
-              onSignIn={
-                !user
-                  ? handleSignIn
-                  : !activePlan.syncedToCloud
-                  ? handleSyncActivePlan
-                  : undefined
+            }
+          >
+            <AdminPortalSection
+              adminToken={adminToken}
+              adminEmail={
+                adminEmail || (isGoogleCloudAdmin ? user?.email || null : null)
               }
-              onRefinePlan={handleRefinePlan}
-              isRefining={isRefining}
+              onAdminAuthenticated={(token, email) => {
+                setAdminToken(token);
+                setAdminEmail(email);
+              }}
+              onAdminLogout={() => {
+                setAdminToken(null);
+                setAdminEmail(null);
+              }}
+              isGoogleCloudAdmin={isGoogleCloudAdmin}
+              onConnectGoogleAdmin={handleSignIn}
+              onOpenPlanInUserWorkspace={handleOpenPlanFromAdmin}
+              onPlanDeleted={removePlanFromWorkspace}
+              onSwitchToUser={() => {
+                setActivePortal("user");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
               onNotify={notify}
+              activeSubTab={adminSubTab}
+              onSubTabChange={setAdminSubTab}
+            />
+          </Suspense>
+        ) : (
+          <>
+            {/* Step 1: User Section — Hero & Event Configurator */}
+            <HeroInputStudio
+              input={input}
+              onChange={setInput}
+              onSubmit={handleSubmit}
+              onAbort={handleAbort}
+              stage={stage}
+              errorMessage={errorMessage}
+              savedPlans={savedPlans}
+              activePlanId={activePlan?.id ?? null}
+              onSelectSavedPlan={handleSelectSavedPlan}
+              onDeleteSavedPlan={handleDeleteSavedPlan}
+              onNotify={notify}
+              inputRef={eventTypeSelectRef}
+              user={
+                user
+                  ? {
+                      uid: user.uid,
+                      displayName: user.displayName,
+                      email: user.email,
+                    }
+                  : null
+              }
+              authReady={authReady}
+              authBusy={authBusy}
+              onSignIn={handleSignIn}
+              onSignOut={handleSignOut}
+              canSyncActivePlan={Boolean(
+                user && activePlan && !activePlan.syncedToCloud
+              )}
+              syncingPlan={syncingPlan}
+              onSyncActivePlan={handleSyncActivePlan}
+              onLoadDemo={handleLoadDemo}
             />
 
-            <ExportSharePanel plan={activePlan} onNotify={notify} />
+            {/* Step 2: Live Agent Trio Arena & Debate Log */}
+            <BuddyHuddleFeed
+              stage={stage}
+              huddleLog={huddleLog}
+              brief={brief}
+              findings={findings}
+              isFinalized={stage === "complete"}
+              elapsedSeconds={elapsedSeconds}
+              onInspectAudit={activePlan ? handleInspectAudit : undefined}
+            />
+
+            {/* Dark Glass Skeleton while first plan generates */}
+            {isRunning && !activePlan && (
+              <section className="py-8">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="glass-card rounded-3xl p-6 space-y-4">
+                    <div className="h-5 w-48 bg-[#3A506B]/60 rounded animate-pulse" />
+                    <div className="h-3.5 w-80 bg-[#3A506B]/40 rounded animate-pulse" />
+                    <div className="space-y-3 pt-2">
+                      {[1, 2, 3, 4].map((row) => (
+                        <div
+                          key={row}
+                          className="h-12 w-full bg-[#0B132B]/70 border border-[#3A506B]/30 rounded-xl animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Step 3: 4-KPI Strip, AI Refiner & Tabbed Results Dashboard + Export Panel */}
+            {activePlan && (
+              <>
+                <ResultsDashboard
+                  plan={activePlan}
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                  onAddSlot={handleAddSlot}
+                  onDeleteSlot={handleDeleteSlot}
+                  onUpdateItemCost={handleUpdateItemCost}
+                  onResetBudget={handleResetBudget}
+                  onAutoFitBudget={handleAutoFitBudget}
+                  hasManualBudgetEdits={hasManualBudgetEdits}
+                  onToggleChecklistItem={handleToggleChecklistItem}
+                  onAddChecklistItem={handleAddChecklistItem}
+                  onDeleteChecklistItem={handleDeleteChecklistItem}
+                  guests={guests}
+                  guestsLoading={guestsLoading}
+                  onAddGuest={handleAddGuest}
+                  onUpdateGuestRsvp={handleUpdateGuestRsvp}
+                  onToggleGuestCheckIn={handleToggleGuestCheckIn}
+                  onDeleteGuest={handleDeleteGuest}
+                  vendors={vendors}
+                  vendorsLoading={vendorsLoading}
+                  onAddVendor={handleAddVendor}
+                  onUpdateVendorStatus={handleUpdateVendorStatus}
+                  onUpdateVendorDetails={handleUpdateVendorDetails}
+                  onDeleteVendor={handleDeleteVendor}
+                  isCloudSynced={isActivePlanCloudSynced}
+                  onSignIn={
+                    !user
+                      ? handleSignIn
+                      : !activePlan.syncedToCloud
+                      ? handleSyncActivePlan
+                      : undefined
+                  }
+                  onRefinePlan={handleRefinePlan}
+                  isRefining={isRefining}
+                  onNotify={notify}
+                />
+
+                <Suspense fallback={null}>
+                  <ExportSharePanel plan={activePlan} onNotify={notify} />
+                </Suspense>
+              </>
+            )}
           </>
         )}
       </main>
 
-      <footer className="no-print border-t border-[#3A506B]/60 bg-[#0B132B]/75">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#94A8BE]">
+      <footer className="no-print border-t border-[#3A506B]/60 bg-[#0B132B]/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#B4C5D8]">
           <p className="font-medium text-slate-200">
             🎉 Eventro — Three AI agents. One flawless event. ✨
           </p>
           <div className="flex items-center gap-4">
-            <span>🧠 Mastermind · 🛠️ Workhorse · 😈 Devil's Advocate</span>
             <button
               type="button"
-              onClick={() => setAdminModalOpen(true)}
-              className="text-[#94A8BE] hover:text-[#F4D6B0] transition-colors cursor-pointer"
+              onClick={() => {
+                setActivePortal("user");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`transition-colors cursor-pointer ${
+                activePortal === "user"
+                  ? "text-[#5BC0DE] font-semibold"
+                  : "text-[#B4C5D8] hover:text-white"
+              }`}
             >
-              🛡️ {isAdminActive ? "Admin Console" : "Admin Login"}
+              👤 User Workspace
+            </button>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => {
+                setActivePortal("admin");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className={`transition-colors cursor-pointer ${
+                activePortal === "admin"
+                  ? "text-[#F4D6B0] font-semibold"
+                  : "text-[#B4C5D8] hover:text-[#F4D6B0]"
+              }`}
+            >
+              🛡️ Admin Portal
             </button>
           </div>
         </div>

@@ -122,11 +122,18 @@ export function BuddyHuddleFeed({
         </div>
 
         {/* Animated Live Handoff Connector Bar */}
-        <div className="h-1.5 w-full rounded-full bg-[#1C2541] border border-[#3A506B]/50 overflow-hidden">
+        <div
+          role="progressbar"
+          aria-label="Multi-agent workflow progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progressFraction}
+          className="h-1.5 w-full rounded-full bg-[#1C2541] border border-[#3A506B]/50 overflow-hidden"
+        >
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#F4D6B0] via-[#5BC0DE] to-[#D97706]"
+            className="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#F4D6B0] via-[#5BC0DE] to-[#D97706]"
             initial={false}
-            animate={{ width: `${progressFraction}%` }}
+            animate={{ scaleX: progressFraction / 100 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           />
         </div>

@@ -40,18 +40,18 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/events/$(eventId)).data.ownerId == request.auth.uid;
     }
 
-    // ── Validation Blueprints (Anti-Update-Gap) ─────────────────────────────
+    // ── Validation Blueprints (Security & Type Integrity — No Artificial Caps) ──
     function isValidEventInput(inp) {
       return inp is map
         && inp.keys().hasAll(['eventType', 'eventDate', 'totalBudget', 'guestCount', 'currency'])
         && inp.keys().hasOnly(['eventType', 'eventDate', 'totalBudget', 'guestCount', 'currency', 'priorities', 'notes'])
-        && inp.eventType is string && inp.eventType.size() >= 1 && inp.eventType.size() <= 120
+        && inp.eventType is string && inp.eventType.size() >= 1
         && inp.eventDate is string && inp.eventDate.size() == 10 && inp.eventDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
-        && inp.totalBudget is number && inp.totalBudget >= 50 && inp.totalBudget <= 100000000
-        && inp.guestCount is int && inp.guestCount >= 2 && inp.guestCount <= 100000
+        && inp.totalBudget is number && inp.totalBudget >= 1
+        && inp.guestCount is int && inp.guestCount >= 1
         && inp.currency is string && inp.currency in ['USD', 'INR', 'EUR', 'GBP', 'CAD', 'AUD']
-        && (!('priorities' in inp) || (inp.priorities is list && inp.priorities.size() <= 4 && (inp.priorities.size() == 0 || inp.priorities[0] is string)))
-        && (!('notes' in inp) || (inp.notes is string && inp.notes.size() <= 400));
+        && (!('priorities' in inp) || (inp.priorities is list && (inp.priorities.size() == 0 || inp.priorities[0] is string)))
+        && (!('notes' in inp) || (inp.notes is string));
     }
 
     function isValidEventPlan(data) {
@@ -66,15 +66,15 @@ service cloud.firestore {
           'findings', 'huddleLog', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
-        && data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 160
-        && data.strategySummary is string && data.strategySummary.size() <= 1200
+        && data.eventTitle is string && data.eventTitle.size() >= 1
+        && data.strategySummary is string
         && isValidEventInput(data.input)
-        && data.milestones is list && data.milestones.size() <= 12 && (data.milestones.size() == 0 || data.milestones[0] is map)
-        && data.schedule is list && data.schedule.size() <= 40 && (data.schedule.size() == 0 || data.schedule[0] is map)
-        && data.budget is list && data.budget.size() <= 15 && (data.budget.size() == 0 || data.budget[0] is map)
-        && data.checklist is list && data.checklist.size() <= 60 && (data.checklist.size() == 0 || data.checklist[0] is map)
-        && data.findings is list && data.findings.size() <= 20 && (data.findings.size() == 0 || data.findings[0] is map)
-        && data.huddleLog is list && data.huddleLog.size() <= 40 && (data.huddleLog.size() == 0 || data.huddleLog[0] is map)
+        && data.milestones is list && (data.milestones.size() == 0 || data.milestones[0] is map)
+        && data.schedule is list && (data.schedule.size() == 0 || data.schedule[0] is map)
+        && data.budget is list && (data.budget.size() == 0 || data.budget[0] is map)
+        && data.checklist is list && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.findings is list && (data.findings.size() == 0 || data.findings[0] is map)
+        && data.huddleLog is list && (data.huddleLog.size() == 0 || data.huddleLog[0] is map)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -91,11 +91,11 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && isValidId(data.eventId)
         && data.eventId == eventId
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
-        && data.group is string && data.group.size() <= 60
+        && data.name is string && data.name.size() >= 1
+        && data.group is string
         && data.rsvpStatus is string && data.rsvpStatus in ['Invited', 'Confirmed', 'Declined']
-        && data.plusOnes is int && data.plusOnes >= 0 && data.plusOnes <= 10
-        && data.dietaryNote is string && data.dietaryNote.size() <= 120
+        && data.plusOnes is int && data.plusOnes >= 0
+        && data.dietaryNote is string
         && data.checkedIn is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -113,12 +113,12 @@ service cloud.firestore {
         && isValidId(data.ownerId)
         && isValidId(data.eventId)
         && data.eventId == eventId
-        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
-        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
-        && data.quotedCost is number && data.quotedCost >= 0 && data.quotedCost <= 100000000
-        && data.depositPaid is number && data.depositPaid >= 0 && data.depositPaid <= 100000000
+        && data.name is string && data.name.size() >= 1
+        && data.category is string && data.category.size() >= 1
+        && data.quotedCost is number && data.quotedCost >= 0
+        && data.depositPaid is number && data.depositPaid >= 0
         && data.status is string && data.status in ['Researching', 'Quoted', 'Booked', 'Paid']
-        && data.contactNote is string && data.contactNote.size() <= 160
+        && data.contactNote is string
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

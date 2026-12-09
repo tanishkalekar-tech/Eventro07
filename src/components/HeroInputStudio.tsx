@@ -5,6 +5,7 @@ import {
   Cloud,
   LogIn,
   LogOut,
+  Plus,
   SlidersHorizontal,
   Square,
   UploadCloud,
@@ -50,8 +51,7 @@ interface HeroInputStudioProps {
   canSyncActivePlan: boolean;
   syncingPlan: boolean;
   onSyncActivePlan: () => void;
-  isAdminActive: boolean;
-  onOpenAdmin: () => void;
+  onLoadDemo: () => void;
 }
 
 const STANDARD_EVENT_TYPES = [
@@ -167,14 +167,14 @@ export function HeroInputStudio({
   canSyncActivePlan,
   syncingPlan,
   onSyncActivePlan,
-  isAdminActive,
-  onOpenAdmin,
+  onLoadDemo,
 }: HeroInputStudioProps) {
   const isStandardType = (STANDARD_EVENT_TYPES as readonly string[]).includes(
     input.eventType
   );
   const [isCustomMode, setIsCustomMode] = useState(!isStandardType);
   const [showNotes, setShowNotes] = useState(Boolean(input.notes));
+  const [customPriority, setCustomPriority] = useState("");
 
   const isRunning =
     stage === "mastermind" ||
@@ -196,6 +196,19 @@ export function HeroInputStudio({
       : [...activePriorities, priority];
     onChange({ ...input, priorities: next });
   };
+
+  const addCustomPriority = () => {
+    const trimmed = customPriority.trim();
+    if (!trimmed) return;
+    if (!activePriorities.includes(trimmed)) {
+      onChange({ ...input, priorities: [...activePriorities, trimmed] });
+    }
+    setCustomPriority("");
+  };
+
+  const customOnlyPriorities = activePriorities.filter(
+    (p) => !PRIORITY_OPTIONS.some((opt) => opt.id === p)
+  );
 
   const applyPreset = (preset: (typeof PRESETS)[number]) => {
     setIsCustomMode(false);
@@ -272,7 +285,7 @@ export function HeroInputStudio({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-slate-400 mr-1">⚡ Quick Fill:</span>
+                <span className="text-xs text-slate-300 mr-1">⚡ Quick Fill:</span>
                 {PRESETS.map((preset) => (
                   <button
                     key={preset.label}
@@ -284,6 +297,14 @@ export function HeroInputStudio({
                     {preset.emoji} {preset.label}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={onLoadDemo}
+                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#0B132B] bg-[#5BC0DE] hover:brightness-110 transition-all active:scale-95 disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  🎬 Instant Demo
+                </button>
               </div>
             </div>
 
@@ -319,13 +340,12 @@ export function HeroInputStudio({
                     <input
                       type="text"
                       required
-                      maxLength={120}
                       disabled={isRunning}
                       value={input.eventType}
                       onChange={(e) =>
                         onChange({ ...input, eventType: e.target.value })
                       }
-                      placeholder="Describe your event..."
+                      placeholder="Describe any custom event..."
                       className="w-full h-10 glass-input rounded-xl px-3.5 text-sm placeholder:text-slate-500"
                     />
                   )}
@@ -397,8 +417,7 @@ export function HeroInputStudio({
                       id="total-budget"
                       type="number"
                       required
-                      min={50}
-                      max={100000000}
+                      min={1}
                       step={1}
                       disabled={isRunning}
                       value={input.totalBudget || ""}
@@ -436,8 +455,7 @@ export function HeroInputStudio({
                       id="guest-count"
                       type="number"
                       required
-                      min={2}
-                      max={100000}
+                      min={1}
                       step={1}
                       disabled={isRunning}
                       value={input.guestCount || ""}
@@ -456,11 +474,11 @@ export function HeroInputStudio({
                   <input
                     aria-label="Adjust guest count"
                     type="range"
-                    min={10}
-                    max={1000}
+                    min={1}
+                    max={5000}
                     step={10}
                     disabled={isRunning}
-                    value={Math.min(1000, Math.max(10, input.guestCount || 10))}
+                    value={Math.min(5000, Math.max(1, input.guestCount || 1))}
                     onChange={(e) =>
                       onChange({
                         ...input,
@@ -479,19 +497,18 @@ export function HeroInputStudio({
                     htmlFor="event-notes"
                     className="block text-xs font-semibold text-slate-300"
                   >
-                    Venue, Vibe, or Dietary Notes
+                    Venue, Vibe, or Dietary Notes (unlimited length)
                   </label>
-                  <input
+                  <textarea
                     id="event-notes"
-                    type="text"
-                    maxLength={400}
+                    rows={2}
                     disabled={isRunning}
                     value={input.notes ?? ""}
                     onChange={(e) =>
                       onChange({ ...input, notes: e.target.value })
                     }
-                    placeholder="Outdoor courtyard, vegetarian catering, high-speed Wi-Fi, evening lighting..."
-                    className="w-full h-11 glass-input rounded-xl px-4 text-sm placeholder:text-slate-500"
+                    placeholder="Outdoor courtyard, vegetarian catering, high-speed Wi-Fi, evening lighting, accessibility notes..."
+                    className="w-full glass-input rounded-xl px-4 py-2.5 text-sm placeholder:text-slate-500 resize-y"
                   />
                 </div>
               )}
@@ -530,6 +547,46 @@ export function HeroInputStudio({
                       </button>
                     );
                   })}
+
+                  {customOnlyPriorities.map((custom) => (
+                    <button
+                      key={custom}
+                      type="button"
+                      disabled={isRunning}
+                      aria-pressed="true"
+                      onClick={() => togglePriority(custom)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border bg-[#5BC0DE]/20 text-[#5BC0DE] border-[#5BC0DE]/50 transition-all whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      ✨ {custom} ×
+                    </button>
+                  ))}
+
+                  <div className="inline-flex items-center rounded-xl border border-[#3A506B]/75 bg-[#0B132B]/75 overflow-hidden">
+                    <input
+                      type="text"
+                      disabled={isRunning}
+                      value={customPriority}
+                      onChange={(e) => setCustomPriority(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addCustomPriority();
+                        }
+                      }}
+                      placeholder="Custom priority..."
+                      aria-label="Add custom priority"
+                      className="w-32 bg-transparent px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isRunning || !customPriority.trim()}
+                      onClick={addCustomPriority}
+                      aria-label="Add custom priority"
+                      className="px-2 py-1.5 text-[#5BC0DE] hover:bg-[#3A506B]/50 disabled:opacity-40 transition-colors cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
 
                   <button
                     type="button"
@@ -592,19 +649,6 @@ export function HeroInputStudio({
 
                 {authReady && (
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={onOpenAdmin}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap cursor-pointer ${
-                        isAdminActive
-                          ? "bg-[#D97706]/25 hover:bg-[#D97706]/35 text-[#F4D6B0] border-[#D97706]/60"
-                          : "bg-[#0B132B]/85 hover:bg-[#1C2541] text-[#F4D6B0] border-[#3A506B] hover:border-[#F4D6B0]/60"
-                      }`}
-                    >
-                      <span>🛡️</span>
-                      <span>{isAdminActive ? "Admin Console" : "Admin Login"}</span>
-                    </button>
-
                     {user ? (
                       <>
                         {canSyncActivePlan && (

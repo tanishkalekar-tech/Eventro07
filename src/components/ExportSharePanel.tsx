@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  CalendarPlus,
   Check,
   Copy,
   FileSpreadsheet,
@@ -13,6 +14,7 @@ import {
   formatCurrency,
   formatEventDate,
   planToCsv,
+  planToIcs,
   planToMarkdown,
   planToShareSummary,
 } from "../utils/formatters";
@@ -84,6 +86,15 @@ export function ExportSharePanel({ plan, onNotify }: ExportSharePanelProps) {
       "text/csv;charset=utf-8"
     );
     onNotify("Exported spreadsheet (.csv)");
+  };
+
+  const handleDownloadIcs = () => {
+    downloadTextFile(
+      planToIcs(plan),
+      `${fileBase}.ics`,
+      "text/calendar;charset=utf-8"
+    );
+    onNotify("📅 Exported calendar schedule (.ics) for Google / Apple Calendar");
   };
 
   return (
@@ -173,6 +184,15 @@ export function ExportSharePanel({ plan, onNotify }: ExportSharePanelProps) {
               >
                 <FileSpreadsheet className="w-4 h-4 text-[#F4D6B0]" />
                 📊 Download CSV
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDownloadIcs}
+                className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-[#F4D6B0] bg-[#D97706]/16 border border-[#D97706]/45 hover:bg-[#D97706]/26 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <CalendarPlus className="w-4 h-4" />
+                📅 Calendar (.ics)
               </button>
 
               <button
