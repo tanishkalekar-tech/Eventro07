@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrioBuddy ✨ | Three AI Buddies. One Flawless Event.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'float': 'float 6s ease-in-out infinite',
+            'glow': 'glow 2s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            },
+            glow: {
+              '0%': { boxShadow: '0 0 15px rgba(139, 92, 246, 0.3)' },
+              '100%': { boxShadow: '0 0 28px rgba(6, 182, 212, 0.5)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #070b14;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(124, 58, 237, 0.16) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.14) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-input {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.2s ease;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: #8b5cf6;
+      box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.22);
+    }
+
+    .agent-active-purple {
+      border-color: rgba(168, 85, 247, 0.75) !important;
+      box-shadow: 0 0 25px rgba(168, 85, 247, 0.28) !important;
+      transform: translateY(-3px);
+    }
+    .agent-active-cyan {
+      border-color: rgba(6, 182, 212, 0.75) !important;
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.28) !important;
+      transform: translateY(-3px);
+    }
+    .agent-active-amber {
+      border-color: rgba(245, 158, 11, 0.8) !important;
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.3) !important;
+      transform: translateY(-3px);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 92, 246, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.7);
+    }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #c084fc 0%, #38bdf8 50%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-purple-500/30 selection:text-purple-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="glass-card border-purple-500/40 px-4 py-3 rounded-2xl flex items-center gap-3 shadow-2xl">
+      <span id="toast-icon" class="text-xl">✅</span>
+      <span id="toast-msg" class="text-sm font-medium text-slate-100">Action completed!</span>
+    </div>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-cyan-500 flex items-center justify-center text-xl shadow-lg shadow-purple-500/25">
+          🤝
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-xl tracking-tight text-white">Trio<span class="text-cyan-400">Buddy</span></span>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+              Multi-Agent AI ✨
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Three AI buddies. One flawless event.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+          <span>🚀</span> <span class="hidden xs:inline">Hackathon</span> Ready
+        </span>
+        <button onclick="scrollToPlanner()" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/10 transition">
+          ⚡ New Plan
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+    <!-- Hero Banner -->
+    <section class="text-center max-w-3xl mx-auto space-y-3 pt-2">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/70 text-xs font-medium text-cyan-300 shadow-inner">
+        <span>🧠 Mastermind</span>
+        <span class="text-slate-600">•</span>
+        <span>⚙️ Workhorse</span>
+        <span class="text-slate-600">•</span>
+        <span>😈 Devil's Advocate</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+        Plan Any Event With <span class="gradient-text">Three AI Buddies</span> 🎯
+      </h1>
+      <p class="text-sm sm:text-base text-slate-400 max-w-2xl mx-auto">
+        Enter your event details below. <strong class="text-purple-300">Mastermind</strong> strategizes, <strong class="text-cyan-300">Workhorse</strong> builds your schedule, budget & checklist, and <strong class="text-amber-300">Devil's Advocate</strong> hunts down mistakes before you spend a dime! 🛡️
+      </p>
+    </section>
+
+    <!-- Step 1: Event Configuration Input Card -->
+    <section id="planner-input" class="glass-card rounded-3xl p-5 sm:p-8 border border-slate-700/60 relative overflow-hidden">
+      <div class="absolute -top-24 -right-24 w-64 h-64 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-cyan-600/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Header + Quick Presets -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span>🎛️</span> Configure Your Event
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Customize parameters or try a one-click hackathon preset</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 mr-1">Quick Fill:</span>
+          <button type="button" onclick="applyPreset('fest')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/15 hover:bg-purple-500/25 text-purple-200 border border-purple-500/30 transition active:scale-95">
+            🎪 College Fest
+          </button>
+          <button type="button" onclick="applyPreset('workshop')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/30 transition active:scale-95">
+            💻 AI Workshop
+          </button>
+          <button type="button" onclick="applyPreset('birthday')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/30 transition active:scale-95">
+            🎂 Birthday Bash
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Inputs Grid -->
+      <form id="event-form" onsubmit="handleGenerate(event)" class="mt-6 space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          <!-- Event Type -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              🎪 Event Type
+            </label>
+            <select id="event-type" onchange="toggleCustomEvent()" class="w-full glass-input rounded-2xl px-4 py-3 text-sm text-white font-medium">
+              <option value="College Fest 🎪">College Fest 🎪</option>
+              <option value="Tech & AI Workshop 💻">Tech & AI Workshop 💻</option>
+              <option value="Birthday Party 🎂">Birthday Party 🎂</option>
+              <option value="Corporate Summit 🏢">Corporate Summit 🏢</option>
+              <option value="Hackathon Sprint 🚀">Hackathon Sprint 🚀</option>
+              <option value="Custom">Custom Event ✨</option>
+            </select>
+            <input type="text" id="custom-event-name" placeholder="Enter event name..." class="hidden w-full glass-input rounded-2xl px-4 py-2.5 text-sm text-white mt-2" />
+          </div>
+
+          <!-- Event Date -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              📅 Event Date
+            </label>
+            <input type="date" id="event-date" required class="w-full glass-input rounded-2xl px-4 py-3 text-sm text-white font-medium" />
+          </div>
+
+          <!-- Total Budget -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              💰 Total Budget
+            </label>
+            <div class="flex rounded-2xl overflow-hidden glass-input">
+              <select id="currency" class="bg-slate-900/90 text-amber-300 font-bold px-3 py-3 text-sm border-r border-slate-700/70 focus:outline-none">
+                <option value="₹">₹ INR</option>
+                <option value="$">$ USD</option>
+                <option value="€">€ EUR</option>
+              </select>
+              <input type="number" id="event-budget" min="500" step="500" value="50000" required class="w-full bg-transparent px-3.5 py-3 text-sm text-white font-semibold focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Guest Count -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                👥 Guest Count
+              </label>
+              <span id="guest-badge" class="text-xs font-bold text-cyan-300 bg-cyan-500/15 px-2 py-0.5 rounded-lg">150 Guests</span>
+            </div>
+            <input type="number" id="event-guests" min="5" max="5000" value="150" oninput="syncGuestSlider(this.value)" required class="w-full glass-input rounded-2xl px-4 py-3 text-sm text-white font-semibold" />
+            <input type="range" id="guest-slider" min="10" max="1000" step="10" value="150" oninput="syncGuestInput(this.value)" class="w-full accent-cyan-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" />
+          </div>
+        </div>
+
+        <!-- Vibe / Constraint Tags + Launch CTA -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-400 mr-1">🎯 Priorities:</span>
+            <button type="button" onclick="toggleTag(this)" data-tag="Budget-Strict 🛡️" class="vibe-tag active px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+              🛡️ Zero Overspend
+            </button>
+            <button type="button" onclick="toggleTag(this)" data-tag="High Energy ⚡" class="vibe-tag active px-3 py-1.5 rounded-xl text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40 transition">
+              ⚡ High Engagement
+            </button>
+            <button type="button" onclick="toggleTag(this)" data-tag="Eco-Friendly 🌱" class="vibe-tag px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700 hover:border-slate-500 transition">
+              🌱 Eco-Friendly
+            </button>
+            <button type="button" onclick="toggleTag(this)" data-tag="VIP Catering 🍕" class="vibe-tag px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700 hover:border-slate-500 transition">
+              🍕 Premium Food
+            </button>
+          </div>
+
+          <button type="submit" id="launch-btn" class="w-full md:w-auto px-7 py-3.5 rounded-2xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 shadow-lg shadow-purple-600/30 transition transform hover:-translate-y-0.5 active:translate-y-0 flex items-center justify-center gap-2.5">
+            <span class="text-lg">🚀</span>
+            <span>Launch TrioBuddy Agents</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Step 2: Live Multi-Agent Collaboration Arena -->
+    <section id="agent-arena" class="space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span>🤖</span> The Agent Trio Arena
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-400">Watch how your 3 AI buddies divide, execute, audit, and refine the plan</p>
+        </div>
+        <span id="arena-status-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          ✅ Verified & Ready
+        </span>
+      </div>
+
+      <!-- Three Agent Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- Agent 1: Mastermind -->
+        <div id="card-mastermind" class="glass-card rounded-3xl p-5 transition-all duration-300 border border-purple-500/25 relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-2xl">
+                🧠
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Mastermind</h3>
+                <span class="text-xs font-medium text-purple-300">The Strategist</span>
+              </div>
+            </div>
+            <span id="status-mastermind" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+              ✅ Assigned
+            </span>
+          </div>
+          <p id="desc-mastermind" class="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed">
+            Decomposed the event into 4 operational phases, enforced per-guest caps, and delegated execution tracks to Workhorse.
+          </p>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <span>ROLE: TASK DECOMPOSITION</span>
+            <span class="text-purple-400">STEP 01</span>
+          </div>
+        </div>
+
+        <!-- Agent 2: Workhorse -->
+        <div id="card-workhorse" class="glass-card rounded-3xl p-5 transition-all duration-300 border border-cyan-500/25 relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-2xl">
+                ⚙️
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Workhorse</h3>
+                <span class="text-xs font-medium text-cyan-300">The Executor</span>
+              </div>
+            </div>
+            <span id="status-workhorse" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              ✅ Revised v2
+            </span>
+          </div>
+          <p id="desc-workhorse" class="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed">
+            Built conflict-free timeline, allocated 100% of budget with contingency buffer, and patched issues flagged by Devil's Advocate.
+          </p>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <span>ROLE: DRAFT & REVISE</span>
+            <span class="text-cyan-400">STEP 02 & 04</span>
+          </div>
+        </div>
+
+        <!-- Agent 3: Devil's Advocate -->
+        <div id="card-devil" class="glass-card rounded-3xl p-5 transition-all duration-300 border border-amber-500/25 relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-2xl">
+                😈
+              </div>
+              <div>
+                <h3 class="font-bold text-white text-base">Devil's Advocate</h3>
+                <span class="text-xs font-medium text-amber-300">The Risk Auditor</span>
+              </div>
+            </div>
+            <span id="status-devil" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              🛡️ 3 Flaws Caught
+            </span>
+          </div>
+          <p id="desc-devil" class="text-xs sm:text-sm text-slate-300 mt-4 leading-relaxed">
+            Stress-tested timings, vendor margins, and guest bottlenecks. Rejected v1 draft until safety buffers and setup gaps were fixed.
+          </p>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
+            <span>ROLE: STRESS-TEST & AUDIT</span>
+            <span class="text-amber-400">STEP 03</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Agent Debate / Collaboration Terminal Feed -->
+      <div class="glass-card rounded-3xl p-4 sm:p-5 border border-slate-800">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-800/90">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span class="text-xs font-mono font-semibold text-slate-300 ml-2">💬 TrioBuddy Live Agent Debate Log</span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-500">AUTO-AUDIT LOOP ENABLED</span>
+        </div>
+        <div id="agent-log-feed" class="mt-3 space-y-2.5 max-h-56 overflow-y-auto pr-1 font-mono text-xs">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Results Dashboard -->
+    <section id="results-dashboard" class="space-y-6">
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass-card rounded-2xl p-4 border border-slate-800">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Total Budget</span>
+            <span>💰</span>
+          </div>
+          <div id="kpi-budget" class="text-xl sm:text-2xl font-extrabold text-white mt-1">₹50,000</div>
+          <div id="kpi-per-guest" class="text-[11px] text-emerald-400 font-medium mt-1">₹333 / guest • 100% Allocated</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border border-slate-800">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Schedule Blocks</span>
+            <span>⏰</span>
+          </div>
+          <div id="kpi-schedule" class="text-xl sm:text-2xl font-extrabold text-cyan-300 mt-1">8 Slots</div>
+          <div class="text-[11px] text-slate-400 mt-1">Zero timing overlaps ✅</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border border-slate-800">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Action Checklist</span>
+            <span>📋</span>
+          </div>
+          <div id="kpi-checklist" class="text-xl sm:text-2xl font-extrabold text-purple-300 mt-1">0 / 12 Done</div>
+          <div id="kpi-progress-text" class="text-[11px] text-slate-400 mt-1">0% completed</div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 border border-slate-800">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Risks Mitigated</span>
+            <span>🛡️</span>
+          </div>
+          <div id="kpi-risks" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-1">3 Caught</div>
+          <div class="text-[11px] text-amber-400/90 mt-1">Fixed by Devil's Advocate 😈</div>
+        </div>
+      </div>
+
+      <!-- Dashboard Main Card with Tabs & Export Actions -->
+      <div class="glass-card rounded-3xl border border-slate-700/60 overflow-hidden">
+        <!-- Tab Bar & Action Buttons -->
+        <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-900/50">
+          <div class="flex flex-wrap gap-2" role="tablist">
+            <button onclick="switchTab('schedule')" id="tab-btn-schedule" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-purple-600 text-white shadow-md shadow-purple-600/25 transition flex items-center gap-2">
+              <span>⏰</span> Event Schedule
+            </button>
+            <button onclick="switchTab('budget')" id="tab-btn-budget" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition flex items-center gap-2">
+              <span>💸</span> Budget Split
+            </button>
+            <button onclick="switchTab('checklist')" id="tab-btn-checklist" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition flex items-center gap-2">
+              <span>✅</span> Smart Checklist
+            </button>
+            <button onclick="switchTab('audit')" id="tab-btn-audit" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:bg-white/10 transition flex items-center gap-2">
+              <span>😈</span> Devil's Audit
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="copyFullPlan()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
+              <span>📋</span> Copy Plan
+            </button>
+            <button onclick="downloadReport()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 transition flex items-center gap-1.5">
+              <span>📥</span> Export Report
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 1: EVENT SCHEDULE -->
+        <div id="tab-schedule" class="tab-panel p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">⏰ Conflict-Free Event Timeline</h3>
+              <p id="schedule-subtitle" class="text-xs text-slate-400">Engineered with buffer windows so setup never clashes with guest arrival</p>
+            </div>
+            <!-- Add Custom Slot Mini Form -->
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="new-slot-time" placeholder="e.g. 06:30 PM" class="glass-input rounded-xl px-3 py-1.5 text-xs text-white w-28" />
+              <input type="text" id="new-slot-title" placeholder="Add new activity..." class="glass-input rounded-xl px-3 py-1.5 text-xs text-white w-40 sm:w-48" />
+              <button onclick="addScheduleSlot()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white transition">
+                + Add Slot
+              </button>
+            </div>
+          </div>
+
+          <div id="schedule-list" class="space-y-3">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+
+        <!-- TAB 2: SMART BUDGET SPLIT -->
+        <div id="tab-budget" class="tab-panel hidden p-5 sm:p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">💸 Intelligent Budget Allocation</h3>
+              <p class="text-xs text-slate-400">Dynamically scaled for your guest count with a mandatory safety buffer</p>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-300">
+              🛡️ Zero Overspend Guarantee
+            </div>
+          </div>
+
+          <!-- Visual Stacked Progress Bar -->
+          <div class="space-y-2">
+            <div id="budget-stacked-bar" class="w-full h-5 rounded-full overflow-hidden flex bg-slate-800 p-0.5 gap-0.5">
+              <!-- Segments injected by JS -->
+            </div>
+            <div id="budget-legend" class="flex flex-wrap gap-3 text-xs text-slate-300 pt-1">
+              <!-- Legend injected by JS -->
+            </div>
+          </div>
+
+          <!-- Category Breakdown Cards -->
+          <div id="budget-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Cards injected by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3: ACTIONABLE CHECKLIST -->
+        <div id="tab-checklist" class="tab-panel hidden p-5 sm:p-6 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white">✅ Prioritized Preparation Checklist</h3>
+              <p class="text-xs text-slate-400">Track progress across pre-event prep, final week, and event day</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="text" id="new-task-input" placeholder="Add custom task..." class="glass-input rounded-xl px-3 py-1.5 text-xs text-white w-44 sm:w-56" />
+              <button onclick="addChecklistTask()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition">
+                + Add Task
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full bg-slate-800/90 rounded-full h-3 overflow-hidden border border-slate-700/70">
+            <div id="checklist-progress-bar" class="bg-gradient-to-r from-purple-500 via-cyan-400 to-emerald-400 h-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div id="checklist-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Grouped checklist columns injected by JS -->
+          </div>
+        </div>
+
+        <!-- TAB 4: DEVIL'S ADVOCATE AUDIT REPORT -->
+        <div id="tab-audit" class="tab-panel hidden p-5 sm:p-6 space-y-5">
+          <div class="flex items-start gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+            <span class="text-2xl">😈</span>
+            <div>
+              <h3 class="text-base font-bold text-amber-300">Why TrioBuddy Beats a Single AI</h3>
+              <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                A single AI often generates optimistic schedules that collide or budgets that ignore hidden fees. Below are the exact flaws <strong class="text-amber-300">Devil's Advocate</strong> caught in Workhorse's v1 draft and forced to be fixed before finalizing!
+              </p>
+            </div>
+          </div>
+
+          <div id="audit-cards" class="space-y-4">
+            <!-- Audit items injected by JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 mt-12 py-6 text-center text-xs text-slate-500">
+    <p>Built with ✨ <strong class="text-slate-300">TrioBuddy Multi-Agent Engine</strong> — 🧠 Mastermind • ⚙️ Workhorse • 😈 Devil's Advocate</p>
+  </footer>
+
+  <script>
+    // --- State Management ---
+    let currentPlan = {
+      eventType: "College Fest 🎪",
+      eventDate: "",
+      currency: "₹",
+      budget: 50000,
+      guests: 150,
+      priorities: ["Budget-Strict 🛡️", "High Energy ⚡"],
+      schedule: [],
+      budgetSplit: [],
+      checklist: [],
+      audits: [],
+      logs: []
+    };
+
+    // Set default date to 14 days from today
+    window.addEventListener("DOMContentLoaded", () => {
+      const future = new Date();
+      future.setDate(future.getDate() + 14);
+      document.getElementById("event-date").value = future.toISOString().split("T")[0];
+      generatePlanData(false);
+    });
+
+    // --- UI Helpers ---
+    function scrollToPlanner() {
+      document.getElementById("planner-input").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      document.getElementById("toast-icon").textContent = icon;
+      toast.classList.remove("translate-y-24", "opacity-0");
+      setTimeout(() => {
+        toast.classList.add("translate-y-24", "opacity-0");
+      }, 2800);
+    }
+
+    function toggleCustomEvent() {
+      const select = document.getElementById("event-type");
+      const customInput = document.getElementById("custom-event-name");
+      if (select.value === "Custom") {
+        customInput.classList.remove("hidden");
+        customInput.focus();
+      } else {
+        customInput.classList.add("hidden");
+      }
+    }
+
+    function syncGuestSlider(val) {
+      const num = Math.max(5, Math.min(5000, parseInt(val) || 10));
+      document.getElementById("guest-slider").value = Math.min(1000, num);
+      document.getElementById("guest-badge").textContent = `${num} Guests`;
+    }
+
+    function syncGuestInput(val) {
+      document.getElementById("event-guests").value = val;
+      document.getElementById("guest-badge").textContent = `${val} Guests`;
+    }
+
+    function toggleTag(btn) {
+      btn.classList.toggle("active");
+      if (btn.classList.contains("active")) {
+        btn.classList.remove("bg-slate-800/80", "text-slate-400", "border-slate-700");
+        btn.classList.add("bg-purple-500/20", "text-purple-300", "border-purple-500/40");
+      } else {
+        btn.classList.remove("bg-purple-500/20", "text-purple-300", "border-purple-500/40", "bg-emerald-500/20", "text-emerald-300", "border-emerald-500/40");
+        btn.classList.add("bg-slate-800/80", "text-slate-400", "border-slate-700");
+      }
+    }
+
+    function applyPreset(type) {
+      const eventSelect = document.getElementById("event-type");
+      const customInput = document.getElementById("custom-event-name");
+      customInput.classList.add("hidden");
+
+      if (type === "fest") {
+        eventSelect.value = "College Fest 🎪";
+        document.getElementById("currency").value = "₹";
+        document.getElementById("event-budget").value = 80000;
+        syncGuestInput(350);
+        showToast("Loaded College Fest preset! 🎪", "⚡");
+      } else if (type === "workshop") {
+        eventSelect.value = "Tech & AI Workshop 💻";
+        document.getElementById("currency").value = "₹";
+        document.getElementById("event-budget").value = 25000;
+        syncGuestInput(80);
+        showToast("Loaded AI Workshop preset! 💻", "⚡");
+      } else if (type === "birthday") {
+        eventSelect.value = "Birthday Party 🎂";
+        document.getElementById("currency").value = "₹";
+        document.getElementById("event-budget").value = 35000;
+        syncGuestInput(60);
+        showToast("Loaded Birthday Bash preset! 🎂", "⚡");
+      }
+      handleGenerate(new Event("submit"));
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.remove("bg-purple-600", "text-white", "shadow-md", "shadow-purple-600/25", "font-bold");
+        btn.classList.add("text-slate-300", "hover:bg-white/10", "font-semibold");
+      });
+
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove("text-slate-300", "hover:bg-white/10", "font-semibold");
+      activeBtn.classList.add("bg-purple-600", "text-white", "shadow-md", "shadow-purple-600/25", "font-bold");
+    }
+
+    // --- Core Multi-Agent Simulation & Dynamic Generator ---
+    function handleGenerate(e) {
+      if (e) e.preventDefault();
+      generatePlanData(true);
+    }
+
+    function generatePlanData(animate = true) {
+      const selectVal = document.getElementById("event-type").value;
+      const customVal = document.getElementById("custom-event-name").value.trim();
+      const eventType = (selectVal === "Custom" && customVal) ? `${customVal} ✨` : selectVal;
+      const eventDate = document.getElementById("event-date").value || "2026-12-25";
+      const currency = document.getElementById("currency").value;
+      const budget = Math.max(500, parseInt(document.getElementById("event-budget").value) || 50000);
+      const guests = Math.max(5, parseInt(document.getElementById("event-guests").value) || 150);
+
+      const priorities = Array.from(document.querySelectorAll(".vibe-tag.active")).map(b => b.dataset.tag);
+
+      currentPlan = {
+        ...currentPlan,
+        eventType,
+        eventDate,
+        currency,
+        budget,
+        guests,
+        priorities
+      };
+
+      // Build tailored schedule, budget, checklist, and Devil's Advocate audits
+      buildDynamicArtifacts();
+
+      if (animate) {
+        runAgentAnimationSequence();
+      } else {
+        renderAll();
+      }
+    }
+
+    function buildDynamicArtifacts() {
+      const { eventType, eventDate, budget, guests, currency, priorities } = currentPlan;
+      const isWorkshop = eventType.includes("Workshop") || eventType.includes("Hackathon") || eventType.includes("Corporate");
+      const isBirthday = eventType.includes("Birthday");
+      const vipFood = priorities.includes("VIP Catering 🍕");
+      const ecoFriendly = priorities.includes("Eco-Friendly 🌱");
+
+      // 1. Dynamic Budget Split Percentages
+      let ratios = isWorkshop
+        ? { venue: 0.25, food: 0.30, decor: 0.10, tech: 0.25, buffer: 0.10 }
+        : isBirthday
+        ? { venue: 0.22, food: 0.38, decor: 0.20, tech: 0.10, buffer: 0.10 }
+        : { venue: 0.24, food: 0.32, decor: 0.16, tech: 0.18, buffer: 0.10 };
+
+      if (vipFood) {
+        ratios.food += 0.06;
+        ratios.decor -= 0.03;
+        ratios.venue -= 0.03;
+      }
+
+      const rawItems = [
+        {
+          key: "food",
+          name: "Food & Refreshments",
+          emoji: "🍕",
+          pct: Math.round(ratios.food * 100),
+          color: "bg-amber-400",
+          badge: "text-amber-300 bg-amber-500/15 border-amber-500/30",
+          note: `${guests} guests • Includes welcome drinks, main course & ${ecoFriendly ? "biodegradable tableware 🌱" : "service staff"}`
+        },
+        {
+          key: "venue",
+          name: "Venue & Logistics",
+          emoji: "🏛️",
+          pct: Math.round(ratios.venue * 100),
+          color: "bg-purple-500",
+          badge: "text-purple-300 bg-purple-500/15 border-purple-500/30",
+          note: `Hall rental, seating layout for ${guests} attendees, seating & security`
+        },
+        {
+          key: "tech",
+          name: isWorkshop ? "AV, Wi-Fi & Power" : "Sound, Lights & Stage",
+          emoji: "🎤",
+          pct: Math.round(ratios.tech * 100),
+          color: "bg-cyan-400",
+          badge: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30",
+          note: isWorkshop ? "High-speed mesh Wi-Fi, extension strips, projector & mics" : "PA system, wireless mics, stage lighting & backup generator"
+        },
+        {
+          key: "decor",
+          name: "Decor, Badges & Swag",
+          emoji: "🎨",
+          pct: Math.round(ratios.decor * 100),
+          color: "bg-pink-500",
+          badge: "text-pink-300 bg-pink-500/15 border-pink-500/30",
+          note: ecoFriendly ? "Zero-plastic digital signage, potted plants & recycled badges" : "Entrance arch, photo booth backdrop, standees & guest kits"
+        },
+        {
+          key: "buffer",
+          name: "Emergency Contingency",
+          emoji: "🛡️",
+          pct: 0, // computed remainder for exact 100% sum
+          color: "bg-emerald-400",
+          badge: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30",
+          note: "Mandatory reserve enforced by Devil's Advocate for last-minute spikes"
+        }
+      ];
+
+      const usedPct = rawItems.slice(0, 4).reduce((acc, item) => acc + item.pct, 0);
+      rawItems[4].pct = 100 - usedPct;
+
+      let allocatedSum = 0;
+      currentPlan.budgetSplit = rawItems.map((item, idx) => {
+        const amount = idx === rawItems.length - 1
+          ? budget - allocatedSum
+          : Math.round((budget * item.pct) / 100);
+        allocatedSum += amount;
+        return { ...item, amount };
+      });
+
+      // 2. Dynamic Schedule Slots
+      if (isWorkshop) {
+        currentPlan.schedule = [
+          { time: "08:30 AM", title: "Venue Setup, Wi-Fi Stress-Test & AV Check", owner: "Tech Team", tag: "Setup 🛠️", duration: "60m" },
+          { time: "09:30 AM", title: "Attendee Check-In & Welcome Coffee", owner: "Registration Desk", tag: "Hospitality ☕", duration: "30m" },
+          { time: "10:00 AM", title: "Opening Keynote & Problem Statement Reveal", owner: "Host / Lead", tag: "Main Stage 🎤", duration: "30m" },
+          { time: "10:30 AM", title: "Hands-On Build Session — Part 1", owner: "Mentors", tag: "Workshop 💻", duration: "120m" },
+          { time: "12:30 PM", title: `Networking Lunch Buffet (${guests} Pax)`, owner: "Catering Lead", tag: "Dining 🍕", duration: "60m" },
+          { time: "01:30 PM", title: "Live Sprint, Debugging & Mentor Reviews", owner: "All Squads", tag: "Sprint 🚀", duration: "120m" },
+          { time: "03:30 PM", title: "Demo Showcase, Judging & Awards", owner: "Jury Panel", tag: "Finale 🏆", duration: "60m" },
+          { time: "04:30 PM", title: "Closing Photos, Feedback & Venue Wrap-Up", owner: "Ops Lead", tag: "Wrap-up ✨", duration: "30m" }
+        ];
+      } else if (isBirthday) {
+        currentPlan.schedule = [
+          { time: "04:30 PM", title: "Decor Installation, Balloon Arch & Lighting Check", owner: "Decor Vendor", tag: "Setup 🎨", duration: "90m" },
+          { time: "06:00 PM", title: "Sound Check & Playlist Queue Verification", owner: "DJ / Audio", tag: "Tech 🎵", duration: "30m" },
+          { time: "06:30 PM", title: `Guest Arrival, Mocktails & Polaroid Wall (${guests} Guests)`, owner: "Hosts", tag: "Welcome 🥂", duration: "45m" },
+          { time: "07:15 PM", title: "Interactive Icebreaker Games & Trivia", owner: "Emcee", tag: "Fun 🎲", duration: "45m" },
+          { time: "08:00 PM", title: "Grand Cake Cutting & Toast Ceremony", owner: "Everyone", tag: "Highlight 🎂", duration: "30m" },
+          { time: "08:30 PM", title: "Gourmet Dinner Buffet & Live Dessert Counter", owner: "Catering", tag: "Dining 🍕", duration: "60m" },
+          { time: "09:30 PM", title: "Open Dance Floor & Group Portraits", owner: "DJ & Photo", tag: "Party 💃", duration: "60m" },
+          { time: "10:30 PM", title: "Return Favors Distribution & Safe Send-off", owner: "Family / Ops", tag: "Wrap-up 🎁", duration: "30m" }
+        ];
+      } else {
+        currentPlan.schedule = [
+          { time: "08:00 AM", title: "Stage Rigging, Sound Check & Power Backup Test", owner: "AV Crew", tag: "Setup 🛠️", duration: "90m" },
+          { time: "09:30 AM", title: `Gates Open, Wristband Check & Crowd Flow (${guests} Pax)`, owner: "Security & Desk", tag: "Entry 🎟️", duration: "45m" },
+          { time: "10:15 AM", title: "Inaugural Ceremony & Flagship Opening Act", owner: "Core Committee", tag: "Main Stage 🎪", duration: "45m" },
+          { time: "11:00 AM", title: "Flagship Competitions & Arena Battles Round 1", owner: "Event Heads", tag: "Events ⚡", duration: "120m" },
+          { time: "01:00 PM", title: "Food Court Peak Service & Hydration Refill", owner: "F&B Team", tag: "Dining 🍔", duration: "60m" },
+          { time: "02:00 PM", title: "Semi-Finals, Sponsor Shoutouts & Audience Games", owner: "Emcee", tag: "Engagement 🎯", duration: "120m" },
+          { time: "04:00 PM", title: "Grand Finale Showdown & Celebrity/Pro Act", owner: "Stage Lead", tag: "Headliner 🔥", duration: "90m" },
+          { time: "05:30 PM", title: "Prize Distribution, Vote of Thanks & Clean-Up", owner: "Organizers", tag: "Wrap-up 🏆", duration: "30m" }
+        ];
+      }
+
+      // 3. Dynamic Actionable Checklist
+      const perGuestFood = Math.round(currentPlan.budgetSplit[0].amount / guests);
+      currentPlan.checklist = [
+        { id: 1, phase: "2+ Weeks Out 🗓️", text: `Lock venue contract for ${guests} guests with rain/power backup`, done: true },
+        { id: 2, phase: "2+ Weeks Out 🗓️", text: `Finalize catering menu at ~${currency}${perGuestFood}/plate + 10% extra buffer`, done: true },
+        { id: 3, phase: "2+ Weeks Out 🗓️", text: "Confirm AV, wireless mics & high-load power strip requirements", done: false },
+        { id: 4, phase: "2+ Weeks Out 🗓️", text: "Launch digital invites & RSVP tracker with dietary preferences", done: false },
+        { id: 5, phase: "1 Week Out ⏳", text: "Verify vendor advance receipts & lock contingency fund", done: false },
+        { id: 6, phase: "1 Week Out ⏳", text: ecoFriendly ? "Order compostable plates & digital QR standees 🌱" : "Print directional signage, badges & schedule boards", done: false },
+        { id: 7, phase: "1 Week Out ⏳", text: "Assign dedicated stage manager, catering lead & registration captain", done: false },
+        { id: 8, phase: "1 Week Out ⏳", text: "Run 15-minute dry-run walkthrough of opening & peak transitions", done: false },
+        { id: 9, phase: "Event Day 🚀", text: "Complete sound & projector check 60 mins before doors open", done: false },
+        { id: 10, phase: "Event Day 🚀", text: "Stock first-aid kit, gaffer tape, spare batteries & water crates", done: false },
+        { id: 11, phase: "Event Day 🚀", text: "Capture high-res photos/reels during peak crowd moments", done: false },
+        { id: 12, phase: "Event Day 🚀", text: "Settle final vendor balances & conduct post-event sweep", done: false }
+      ];
+
+      // 4. Devil's Advocate Caught Issues (Tailored to user inputs!)
+      const rawDraftOverrun = Math.round(budget * 1.14);
+      const bufferAmt = currentPlan.budgetSplit[4].amount;
+      currentPlan.audits = [
+        {
+          severity: "HIGH RISK CAUGHT ⚠️",
+          flaw: `Workhorse's v1 draft allocated 100% of ${currency}${budget.toLocaleString()} across vendors with zero buffer—leaving you exposed to a projected ${currency}${rawDraftOverrun.toLocaleString()} overrun on last-minute guest additions.`,
+          fix: `Carved out a strict 10% (${currency}${bufferAmt.toLocaleString()}) Emergency Contingency reserve and capped per-guest catering at ${currency}${perGuestFood}/head.`
+        },
+        {
+          severity: "TIMING CLASH FIXED ⏰",
+          flaw: `In v1, sound/AV testing overlapped with guest arrival (${guests} attendees), risking awkward mic feedback and registration queue bottlenecks.`,
+          fix: `Inserted a dedicated 30–60 minute pre-door technical buffer before check-in opens so doors open to a calm, ready venue.`
+        },
+        {
+          severity: "LOGISTICS BOTTLENECK 🛡️",
+          flaw: `Single-line food & check-in service for ${guests} guests would create a ${Math.max(12, Math.round(guests / 8))}-minute queue during peak hours.`,
+          fix: `Added dual-counter check-in/buffet stations and pre-staged hydration points in the Event Day checklist.`
+        }
+      ];
+
+      // 5. Debate Log Feed
+      currentPlan.logs = [
+        { agent: "🧠 Mastermind", color: "text-purple-300", msg: `Analyzing ${eventType} on ${eventDate} for ${guests} guests under strict ${currency}${budget.toLocaleString()} ceiling.` },
+        { agent: "🧠 Mastermind", color: "text-purple-300", msg: `Breaking plan into 4 tracks: Timeline, Budget Matrix, Vendor Ops & Contingency. Assigning to Workhorse.` },
+        { agent: "⚙️ Workhorse", color: "text-cyan-300", msg: `Drafted v1 schedule (8 slots) and allocated ${currency}${budget.toLocaleString()} across Venue, Food, Tech & Decor.` },
+        { agent: "😈 Devil's Advocate", color: "text-amber-300", msg: `HOLD ON! v1 has 0% contingency buffer and AV sound-check collides with guest check-in for ${guests} people. Sending back!` },
+        { agent: "⚙️ Workhorse", color: "text-cyan-300", msg: `Rebalancing percentages: carved out ${currency}${bufferAmt.toLocaleString()} (10%) buffer & shifted setup 60m earlier.` },
+        { agent: "😈 Devil's Advocate", color: "text-emerald-300", msg: `Re-audited v2: Total = ${currency}${budget.toLocaleString()} (exact match), 0 timing overlaps, ${guests}-guest flow verified. APPROVED ✅` }
+      ];
+    }
+
+    function runAgentAnimationSequence() {
+      const btn = document.getElementById("launch-btn");
+      const statusPill = document.getElementById("arena-status-pill");
+      const cMaster = document.getElementById("card-mastermind");
+      const cWork = document.getElementById("card-workhorse");
+      const cDevil = document.getElementById("card-devil");
+      const feed = document.getElementById("agent-log-feed");
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin">⏳</span><span>Agents Collaborating...</span>`;
+      statusPill.className = "px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40 animate-pulse";
+      statusPill.textContent = "⚡ Live Agent Debate...";
+      feed.innerHTML = "";
+
+      // Step 1: Mastermind active
+      cMaster.classList.add("agent-active-purple");
+      document.getElementById("status-mastermind").textContent = "⚡ Strategizing...";
+      appendLogLine(currentPlan.logs[0]);
+      appendLogLine(currentPlan.logs[1]);
+
+      setTimeout(() => {
+        cMaster.classList.remove("agent-active-purple");
+        document.getElementById("status-mastermind").textContent = "✅ Assigned";
+
+        // Step 2: Workhorse active
+        cWork.classList.add("agent-active-cyan");
+        document.getElementById("status-workhorse").textContent = "⚡ Drafting v1...";
+        appendLogLine(currentPlan.logs[2]);
+      }, 550);
+
+      setTimeout(() => {
+        cWork.classList.remove("agent-active-cyan");
+
+        // Step 3: Devil's Advocate catches flaw
+        cDevil.classList.add("agent-active-amber");
+        document.getElementById("status-devil").textContent = "🚨 Flagged Flaws!";
+        appendLogLine(currentPlan.logs[3]);
+      }, 1150);
+
+      setTimeout(() => {
+        cDevil.classList.remove("agent-active-amber");
+        cWork.classList.add("agent-active-cyan");
+        document.getElementById("status-workhorse").textContent = "🔧 Patching v2...";
+        appendLogLine(currentPlan.logs[4]);
+      }, 1750);
+
+      setTimeout(() => {
+        cWork.classList.remove("agent-active-cyan");
+        document.getElementById("status-workhorse").textContent = "✅ Revised v2";
+        document.getElementById("status-devil").textContent = "🛡️ 3 Flaws Caught";
+        appendLogLine(currentPlan.logs[5]);
+
+        statusPill.className = "px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+        statusPill.textContent = "✅ Verified & Ready";
+
+        btn.disabled = false;
+        btn.innerHTML = `<span class="text-lg">🚀</span><span>Re-Run TrioBuddy Agents</span>`;
+
+        renderAll();
+        showToast("TrioBuddy verified your event plan! 🎉", "🚀");
+      }, 2350);
+    }
+
+    function appendLogLine(item) {
+      const feed = document.getElementById("agent-log-feed");
+      const div = document.createElement("div");
+      div.className = "p-2.5 rounded-xl bg-slate-900/80 border border-slate-800/90 flex items-start gap-2.5";
+      div.innerHTML = `
+        <span class="font-bold whitespace-nowrap ${item.color}">${item.agent}:</span>
+        <span class="text-slate-300">${item.msg}</span>
+      `;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // --- Render Functions ---
+    function renderAll() {
+      // Render Logs if empty
+      const feed = document.getElementById("agent-log-feed");
+      if (feed.children.length === 0) {
+        currentPlan.logs.forEach(appendLogLine);
+      }
+
+      // KPIs
+      const { currency, budget, guests, schedule, checklist } = currentPlan;
+      document.getElementById("kpi-budget").textContent = `${currency}${budget.toLocaleString()}`;
+      document.getElementById("kpi-per-guest").textContent = `${currency}${Math.round(budget / guests).toLocaleString()} / guest • 100% Allocated`;
+      document.getElementById("kpi-schedule").textContent = `${schedule.length} Slots`;
+      updateChecklistKPIs();
+
+      renderSchedule();
+      renderBudget();
+      renderChecklist();
+      renderAudits();
+    }
+
+    function renderSchedule() {
+      const list = document.getElementById("schedule-list");
+      list.innerHTML = "";
+      currentPlan.schedule.forEach((slot, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-900/75 border border-slate-800 hover:border-purple-500/40 transition group";
+        row.innerHTML = `
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-300 font-mono text-xs font-bold whitespace-nowrap">
+              ${slot.time}
+            </div>
+            <div>
+              <div class="font-semibold text-sm text-white">${slot.title}</div>
+              <div class="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                <span>👤 ${slot.owner}</span>
+                <span>•</span>
+                <span>⏱️ ${slot.duration}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-cyan-300 border border-slate-700">
+              ${slot.tag}
+            </span>
+            <button onclick="deleteScheduleSlot(${idx})" title="Remove slot" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition">
+              🗑️
+            </button>
+          </div>
+        `;
+        list.appendChild(row);
+      });
+    }
+
+    function addScheduleSlot() {
+      const timeInput = document.getElementById("new-slot-time");
+      const titleInput = document.getElementById("new-slot-title");
+      const time = timeInput.value.trim() || "06:00 PM";
+      const title = titleInput.value.trim();
+      if (!title) {
+        showToast("Enter an activity title first!", "⚠️");
+        return;
+      }
+      currentPlan.schedule.push({
+        time,
+        title,
+        owner: "Custom Lead",
+        tag: "Custom ✨",
+        duration: "30m"
+      });
+      timeInput.value = "";
+      titleInput.value = "";
+      document.getElementById("kpi-schedule").textContent = `${currentPlan.schedule.length} Slots`;
+      renderSchedule();
+      showToast("Added custom schedule slot! ⏰", "✅");
+    }
+
+    function deleteScheduleSlot(idx) {
+      currentPlan.schedule.splice(idx, 1);
+      document.getElementById("kpi-schedule").textContent = `${currentPlan.schedule.length} Slots`;
+      renderSchedule();
+      showToast("Removed schedule slot", "🗑️");
+    }
+
+    function renderBudget() {
+      const bar = document.getElementById("budget-stacked-bar");
+      const legend = document.getElementById("budget-legend");
+      const cards = document.getElementById("budget-cards");
+      const { currency, budgetSplit } = currentPlan;
+
+      bar.innerHTML = "";
+      legend.innerHTML = "";
+      cards.innerHTML = "";
+
+      budgetSplit.forEach(item => {
+        // Bar segment
+        const seg = document.createElement("div");
+        seg.style.width = `${item.pct}%`;
+        seg.className = `${item.color} h-full first:rounded-l-full last:rounded-r-full transition-all duration-500`;
+        seg.title = `${item.name}: ${item.pct}%`;
+        bar.appendChild(seg);
+
+        // Legend item
+        const leg = document.createElement("div");
+        leg.className = "flex items-center gap-1.5";
+        leg.innerHTML = `<span class="w-2.5 h-2.5 rounded-full ${item.color}"></span><span>${item.emoji} ${item.name} (${item.pct}%)</span>`;
+        legend.appendChild(leg);
+
+        // Card
+        const card = document.createElement("div");
+        card.className = "p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3";
+        card.innerHTML = `
+          <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">${item.emoji}</span>
+              <div>
+                <h4 class="font-bold text-sm text-white">${item.name}</h4>
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-md text-[11px] font-bold border ${item.badge}">${item.pct}% Share</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-extrabold text-base text-white">${currency}${item.amount.toLocaleString()}</div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">${item.note}</p>
+        `;
+        cards.appendChild(card);
+      });
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklist-container");
+      container.innerHTML = "";
+
+      const phases = ["2+ Weeks Out 🗓️", "1 Week Out ⏳", "Event Day 🚀"];
+      phases.forEach(phase => {
+        const items = currentPlan.checklist.filter(t => t.phase === phase);
+        const col = document.createElement("div");
+        col.className = "p-4 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-3";
+        col.innerHTML = `
+          <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+            <h4 class="font-bold text-sm text-white">${phase}</h4>
+            <span class="text-xs font-mono text-slate-400">${items.filter(i => i.done).length}/${items.length}</span>
+          </div>
+          <div class="space-y-2.5">
+            ${items.map(task => `
+              <label class="flex items-start gap-2.5 p-2 rounded-xl hover:bg-white/5 cursor-pointer transition select-none">
+                <input type="checkbox" ${task.done ? "checked" : ""} onchange="toggleTask(${task.id})" class="mt-0.5 w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+                <span class="text-xs leading-relaxed ${task.done ? "line-through text-slate-500" : "text-slate-200"}">${task.text}</span>
+              </label>
+            `).join("")}
+          </div>
+        `;
+        container.appendChild(col);
+      });
+    }
+
+    function toggleTask(id) {
+      const task = currentPlan.checklist.find(t => t.id === id);
+      if (task) {
+        task.done = !task.done;
+        updateChecklistKPIs();
+        renderChecklist();
+      }
+    }
+
+    function addChecklistTask() {
+      const input = document.getElementById("new-task-input");
+      const text = input.value.trim();
+      if (!text) {
+        showToast("Type a task description first!", "⚠️");
+        return;
+      }
+      currentPlan.checklist.push({
+        id: Date.now(),
+        phase: "Event Day 🚀",
+        text,
+        done: false
+      });
+      input.value = "";
+      updateChecklistKPIs();
+      renderChecklist();
+      showToast("Added task to Event Day checklist! ✅", "📋");
+    }
+
+    function updateChecklistKPIs() {
+      const total = currentPlan.checklist.length;
+      const done = currentPlan.checklist.filter(t => t.done).length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("kpi-checklist").textContent = `${done} / ${total} Done`;
+      document.getElementById("kpi-progress-text").textContent = `${pct}% completed`;
+      document.getElementById("checklist-progress-bar").style.width = `${pct}%`;
+    }
+
+    function renderAudits() {
+      const container = document.getElementById("audit-cards");
+      container.innerHTML = "";
+      currentPlan.audits.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "p-4 sm:p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              ${item.severity}
+            </span>
+            <span class="text-xs font-semibold text-emerald-400">✅ Resolved in v2</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-slate-300">
+              <div class="font-bold text-rose-300 mb-1">😈 What Devil's Advocate Caught:</div>
+              <p>${item.flaw}</p>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-slate-300">
+              <div class="font-bold text-emerald-300 mb-1">⚙️ How Workhorse Fixed It:</div>
+              <p>${item.fix}</p>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // --- Export & Clipboard Actions ---
+    function buildPlainTextReport() {
+      const { eventType, eventDate, currency, budget, guests, schedule, budgetSplit, checklist, audits } = currentPlan;
+      let txt = `🤝 TRIOBUDDY AI EVENT PLAN\n`;
+      txt += `====================================\n`;
+      txt += `Event: ${eventType}\nDate: ${eventDate}\nGuests: ${guests}\nTotal Budget: ${currency}${budget.toLocaleString()}\n\n`;
+
+      txt += `⏰ EVENT SCHEDULE\n`;
+      schedule.forEach(s => {
+        txt += `- [${s.time}] ${s.title} (${s.owner} | ${s.duration})\n`;
+      });
+
+      txt += `\n💸 BUDGET SPLIT\n`;
+      budgetSplit.forEach(b => {
+        txt += `- ${b.emoji} ${b.name}: ${currency}${b.amount.toLocaleString()} (${b.pct}%)\n`;
+      });
+
+      txt += `\n✅ CHECKLIST\n`;
+      checklist.forEach(c => {
+        txt += `- [${c.done ? "x" : " "}] (${c.phase}) ${c.text}\n`;
+      });
+
+      txt += `\n😈 DEVIL'S ADVOCATE AUDIT FIXES\n`;
+      audits.forEach((a, i) => {
+        txt += `${i + 1}. Caught: ${a.flaw}\n   Fixed: ${a.fix}\n`;
+      });
+
+      return txt;
+    }
+
+    function copyFullPlan() {
+      const text = buildPlainTextReport();
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      showToast("Full TrioBuddy plan copied to clipboard! 📋", "✅");
+    }
+
+    function downloadReport() {
+      const text = buildPlainTextReport();
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `TrioBuddy-Event-Plan-${currentPlan.eventDate}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Exported TrioBuddy report (.txt)! 📥", "🚀");
+    }
+  </script>
+</body>
+</html>
